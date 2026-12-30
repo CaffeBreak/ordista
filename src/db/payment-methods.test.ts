@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   deletePaymentMethod,
   insertPaymentMethod,
+  insertPaymentMethods,
   selectPaymentMethodNames,
 } from "./payment-methods.ts";
 import { guildPaymentMethods, paymentMethods } from "./schema.ts";
@@ -169,5 +170,63 @@ describe("selectPaymentMethodNames", () => {
     const names = await selectPaymentMethodNames(env.DB, { guildId, userId });
 
     expect(names).toEqual(["PayPay", "現金", "銀行振込"]);
+  });
+});
+
+describe("insertPaymentMethods", () => {
+  const registered = [
+    { guildId, userId, name: "現金" },
+    { guildId, userId: otherUserId, name: "PayPay" },
+    { guildId: otherGuildId, userId, name: "カード" },
+  ];
+
+  const insertRegisteredRows = async (): Promise<void> => {
+    await db.insert(guildPaymentMethods).values([
+      { guildId, name: "PayPay" },
+      { guildId, name: "現金" },
+      { guildId, name: "銀行振込" },
+      { guildId: otherGuildId, name: "カード" },
+    ]);
+    await db.insert(paymentMethods).values(registered);
+  };
+
+  it("[positive] 登録できる名前と登録できない名前があるとき、登録できる名前だけを登録して名前ごとの結果を返す", async () => {
+    await insertRegisteredRows();
+
+    const results = await insertPaymentMethods(env.DB, {
+      guildId,
+      userId,
+      names: ["PayPay", "現金", "カード", "銀行振込"],
+    });
+
+    expect(results).toEqual([
+      { name: "PayPay", result: "inserted" },
+      { name: "現金", result: "alreadyRegistered" },
+      { name: "カード", result: "notRegisteredInGuild" },
+      { name: "銀行振込", result: "inserted" },
+    ]);
+    expect(await selectPaymentMethods()).toEqual([
+      { guildId, userId, name: "PayPay" },
+      { guildId, userId, name: "現金" },
+      { guildId, userId, name: "銀行振込" },
+      { guildId, userId: otherUserId, name: "PayPay" },
+      { guildId: otherGuildId, userId, name: "カード" },
+    ]);
+  });
+
+  it("[negative] どの名前も登録できないとき、自分の支払い方法を変更せずに名前ごとの結果を返す", async () => {
+    await insertRegisteredRows();
+
+    const results = await insertPaymentMethods(env.DB, {
+      guildId,
+      userId,
+      names: ["現金", "カード"],
+    });
+
+    expect(results).toEqual([
+      { name: "現金", result: "alreadyRegistered" },
+      { name: "カード", result: "notRegisteredInGuild" },
+    ]);
+    expect(await selectPaymentMethods()).toEqual(registered);
   });
 });
