@@ -5,9 +5,11 @@ import { Routes } from "discord-api-types/v10";
 import { z } from "zod";
 
 import { invoiceSettingsCommand } from "../src/commands/invoice-settings/definition.ts";
+import { invoiceCommand } from "../src/commands/invoice/definition.ts";
 import { paymentMethodCommand } from "../src/commands/payment-method/definition.ts";
 
 const commands: RESTPutAPIApplicationCommandsJSONBody = [
+  invoiceCommand,
   invoiceSettingsCommand,
   paymentMethodCommand,
 ];

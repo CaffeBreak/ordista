@@ -4,17 +4,25 @@ import {
 } from "./commands/invoice-settings/definition.ts";
 import * as invoiceSettings from "./commands/invoice-settings/handlers.ts";
 import * as invoiceSettingsList from "./commands/invoice-settings/list-handlers.ts";
+import { createInvoiceCustomId } from "./commands/invoice/definition.ts";
+import * as invoice from "./commands/invoice/handlers.ts";
 import * as paymentMethod from "./commands/payment-method/handlers.ts";
 import * as guildPaymentMethodStore from "./db/guild-payment-methods.ts";
+import * as invoiceStore from "./db/invoices.ts";
 import * as paymentMethodStore from "./db/payment-methods.ts";
 
-const stores = { ...guildPaymentMethodStore, ...paymentMethodStore };
+const stores = {
+  ...guildPaymentMethodStore,
+  ...invoiceStore,
+  ...paymentMethodStore,
+};
 
 const guildNameAutocompleteHandler = invoiceSettings
   .createNameAutocompleteHandler(stores);
 
 const app = createApp({
   commands: {
+    "invoice create": invoice.showCreateModal,
     "invoice-settings payment-method add": invoiceSettings.createAddHandler(
       stores,
     ),
@@ -42,6 +50,7 @@ const app = createApp({
       .createRegisterButtonHandler(stores),
   },
   modals: {
+    [createInvoiceCustomId]: invoice.createDraftModalHandler(stores),
     [registerPaymentMethodCustomId]: invoiceSettingsList
       .createRegisterModalHandler(stores),
   },
