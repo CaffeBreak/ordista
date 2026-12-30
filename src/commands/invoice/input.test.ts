@@ -19,7 +19,7 @@ const content = {
 };
 
 // NOTE: タイトルと説明を除く請求の内容の文字
-const frame = "【請求】\n金額: 5,000円\n期日: 2027-01-15";
+const frame = "タイトル：\n説明：\n金額：5,000円\n期日：2027-01-15";
 
 describe("parseDraftInput", () => {
   beforeEach(() => {
@@ -161,8 +161,7 @@ describe("parseDraftInput", () => {
 
   it("[positive] 請求の内容の文字が2000字のとき、受け付ける", () => {
     const title = "あ".repeat(1000);
-    // NOTE: 説明の前の改行1字を除いた残りの字数
-    const description = "い".repeat(2000 - frame.length - title.length - 1);
+    const description = "い".repeat(2000 - frame.length - title.length);
 
     const result = parseDraftInput({ ...input, title, description });
 
@@ -174,7 +173,7 @@ describe("parseDraftInput", () => {
 
   it("[negative] 請求の内容の文字が2001字のとき、超えた1字の「tooLongMessage」になる", () => {
     const title = "あ".repeat(1000);
-    const description = "い".repeat(2001 - frame.length - title.length - 1);
+    const description = "い".repeat(2001 - frame.length - title.length);
 
     const result = parseDraftInput({ ...input, title, description });
 
@@ -201,7 +200,7 @@ describe("parseDraftInput", () => {
     {
       condition: "金額と期日が合わず、残りの行が2001字",
       override: {
-        title: "あ".repeat(2001 - "【請求】".length),
+        title: "あ".repeat(2001 - "タイトル：".length),
         amount: "0",
         dueDate: "abc",
       },
@@ -214,7 +213,7 @@ describe("parseDraftInput", () => {
     {
       condition: "期日が過去で、期日の行を除いた字数が2001字",
       override: {
-        title: "あ".repeat(2001 - "【請求】\n金額: 5,000円".length),
+        title: "あ".repeat(2001 - "タイトル：\n金額：5,000円".length),
         dueDate: "2026-12-30",
       },
       errors: [
@@ -227,7 +226,7 @@ describe("parseDraftInput", () => {
       override: {
         title: " ",
         description: "い".repeat(
-          2001 - "\n金額: 5,000円\n期日: 2027-01-15".length,
+          2001 - "説明：\n金額：5,000円\n期日：2027-01-15".length,
         ),
       },
       errors: [

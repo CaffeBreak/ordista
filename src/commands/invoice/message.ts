@@ -12,24 +12,17 @@ interface InvoiceText {
 export const createInvoiceText = (
   { title, description, amount, dueDate }: InvoiceText,
 ): string => [
-  title === undefined ? null : `【請求】${title}`,
-  description,
-  amount === undefined
-    ? null
-    : `金額: ${amountFormat.format(amount)}円`,
-  dueDate === undefined ? null : `期日: ${dueDate}`,
+  title === undefined ? null : `タイトル：${title}`,
+  description === null ? null : `説明：${description}`,
+  amount === undefined ? null : `金額：${amountFormat.format(amount)}円`,
+  dueDate === undefined ? null : `期日：${dueDate}`,
 ].filter((line) => line !== null).join("\n");
 
-export const createDraftText = (
-  { title, description, amount, dueDate }: DraftContent,
-): string => [
+export const createDraftText = (content: DraftContent): string => [
   "「続ける」を押して請求先と支払い方法を入力してください。",
   "",
-  `タイトル：${title}`,
-  description === null ? null : `説明：${description}`,
-  `金額：${amountFormat.format(amount)}円`,
-  `期日：${dueDate}`,
-].filter((line) => line !== null).join("\n");
+  createInvoiceText(content),
+].join("\n");
 
 const createErrorText = (itemName: string, condition: string): string => (
   `- ${itemName}が不正です。${itemName}は${condition}の必要があります`
