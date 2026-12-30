@@ -1,0 +1,8 @@
+# NOTE: ubuntu-26.04とubuntu-26.04-armはGitHub-hosted runnerのGAラベルだが、
+#       actionlintが未対応で偽陽性になる。
+# TODO: actionlintがこれらのラベルに対応したら、この設定を削除する。
+# ref: <https://github.com/rhysd/actionlint/issues/682>
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
+    - ubuntu-26.04-arm
