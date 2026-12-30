@@ -1,11 +1,15 @@
+import type { APIModalInteractionResponse } from "discord-api-types/v10";
+
 import {
   ButtonStyle,
+  ChannelType,
   ComponentType,
   InteractionResponseType,
   TextInputStyle,
 } from "discord-api-types/v10";
 
 import type * as invoiceStore from "../../db/invoices.ts";
+import type * as paymentMethodStore from "../../db/payment-methods.ts";
 import type {
   CommandHandler,
   ModalHandler,
@@ -29,7 +33,11 @@ import {
   draftModalDataSchema,
   memberInteractionSchema,
 } from "./interaction.ts";
-import { createDraftText, createInputErrorText } from "./message.ts";
+import {
+  createDraftText,
+  createInputErrorText,
+  noPaymentMethodText,
+} from "./message.ts";
 
 const maxAmountInputLength = String(Number.MAX_SAFE_INTEGER).length;
 
@@ -39,7 +47,9 @@ const maxDueDateInputLength = 10;
 
 type InvoiceStore = typeof invoiceStore;
 
-export const showCreateModal: CommandHandler = () => ({
+type PaymentMethodStore = typeof paymentMethodStore;
+
+const createDraftModal = (): APIModalInteractionResponse => ({
   type: InteractionResponseType.Modal,
   data: {
     custom_id: createInvoiceCustomId,
@@ -95,6 +105,27 @@ export const showCreateModal: CommandHandler = () => ({
     ],
   },
 });
+
+export const createShowModalHandler = (
+  { selectPaymentMethodNames }: Pick<PaymentMethodStore, "selectPaymentMethodNames">,
+): CommandHandler => async ({ interaction, env }) => {
+  const { guildId, creatorId } = memberInteractionSchema.parse(interaction);
+  if (interaction.channel.type === ChannelType.PrivateThread) {
+    return createEphemeralMessage({
+      content: "プライベートスレッドでは請求を作成できません",
+    });
+  }
+
+  const names = await selectPaymentMethodNames(env.DB, {
+    guildId,
+    userId: creatorId,
+  });
+  if (names.length === 0) {
+    return createEphemeralMessage({ content: noPaymentMethodText });
+  }
+
+  return createDraftModal();
+};
 
 export const createDraftModalHandler = (
   { insertDraftInvoice }: Pick<InvoiceStore, "insertDraftInvoice">,

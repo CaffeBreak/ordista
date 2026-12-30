@@ -22,7 +22,7 @@ const guildNameAutocompleteHandler = invoiceSettings
 
 const app = createApp({
   commands: {
-    "invoice create": invoice.showCreateModal,
+    "invoice create": invoice.createShowModalHandler(stores),
     "invoice-settings payment-method add": invoiceSettings.createAddHandler(
       stores,
     ),

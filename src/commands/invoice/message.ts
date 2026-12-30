@@ -1,5 +1,7 @@
 import type { DraftContent, DraftInputError } from "./input.ts";
 
+export const noPaymentMethodText = "自分の支払い方法が登録されていません。/payment-method addで登録してください";
+
 const amountFormat = new Intl.NumberFormat("ja-JP");
 
 interface InvoiceText {
