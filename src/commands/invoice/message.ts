@@ -1,6 +1,13 @@
+import type { APIMessageTopLevelComponent } from "discord-api-types/v10";
+
+import { ComponentType, MessageFlags } from "discord-api-types/v10";
+
 import type { DraftContent, DraftInputError } from "./input.ts";
+import type { SelectionError } from "./selection.ts";
 
 export const noPaymentMethodText = "自分の支払い方法が登録されていません。/payment-method addで登録してください";
+
+export const draftNotFoundText = "入力した内容が見つかりません。/invoice createを実行して、最初から入力してください";
 
 const amountFormat = new Intl.NumberFormat("ja-JP");
 
@@ -10,6 +17,18 @@ interface InvoiceText {
   amount: number | undefined;
   dueDate: string | undefined;
 }
+
+interface InvoiceMessageText {
+  content: DraftContent;
+  creatorId: string;
+  groupName: string;
+  paymentMethodNames: string[];
+  targetIds: string[];
+}
+
+const toMentions = (userIds: string[]): string => userIds
+  .map((userId) => `<@${userId}>`)
+  .join(" ");
 
 export const createInvoiceText = (
   { title, description, amount, dueDate }: InvoiceText,
@@ -25,6 +44,31 @@ export const createDraftText = (content: DraftContent): string => [
   "",
   createInvoiceText(content),
 ].join("\n");
+
+export const createInvoiceMessageText = ({
+  content,
+  creatorId,
+  groupName,
+  paymentMethodNames,
+  targetIds,
+}: InvoiceMessageText): string => [
+  toMentions(targetIds),
+  "",
+  createInvoiceText(content),
+  `請求者：${toMentions([creatorId])}`,
+  `グループ：${groupName}`,
+  `支払い方法：${paymentMethodNames.join(" / ")}`,
+].join("\n");
+
+export const createStatusMessage = (content: string): {
+  components: APIMessageTopLevelComponent[];
+  flags: MessageFlags.IsComponentsV2;
+  allowed_mentions: { parse: []; };
+} => ({
+  components: [{ type: ComponentType.TextDisplay, content }],
+  flags: MessageFlags.IsComponentsV2,
+  allowed_mentions: { parse: [] },
+});
 
 const createErrorText = (itemName: string, condition: string): string => (
   `- ${itemName}が不正です。${itemName}は${condition}の必要があります`
@@ -46,4 +90,20 @@ const toErrorText = (error: DraftInputError): string => {
 export const createInputErrorText = (errors: DraftInputError[]): string => [
   "入力が不正です",
   ...errors.map(toErrorText),
+].join("\n");
+
+const toSelectionErrorText = (error: SelectionError): string => {
+  switch (error.kind) {
+    case "creatorOrBotTarget":
+      return "- 請求先が不正です。請求先に請求者とbotを指定することはできません";
+    case "nonViewerTarget":
+      return "- 請求先が不正です。請求先にこの場所を閲覧できない人を指定することはできません";
+    case "tooLongMessage":
+      return `${createErrorText("請求メッセージ", "2000字以下")}（${error.excessLength}字超過）`;
+  }
+};
+
+export const createSelectionErrorText = (errors: SelectionError[]): string => [
+  "入力が不正です",
+  ...errors.map(toSelectionErrorText),
 ].join("\n");
