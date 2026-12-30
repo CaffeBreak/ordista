@@ -8,7 +8,10 @@ export default defineConfig({
     compatibilityDate: "2026-12-17",
     entrypoint,
     env: {
-      DB: bindings.d1({ name: "ordista" }),
+      DB: bindings.d1({
+        id: "f3ac9952-a05a-4572-9b78-fb8fddeade58",
+        name: "ordista-db",
+      }),
       DISCORD_APPLICATION_ID: bindings.secret(),
       DISCORD_PUBLIC_KEY: bindings.secret(),
       DISCORD_TOKEN: bindings.secret(),
