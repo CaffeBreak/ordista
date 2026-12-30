@@ -31,6 +31,7 @@ export default defineConfig([
       globals: {
         ...globals.serviceworker,
         // NOTE: `cf workers types`が生成するグローバルの型
+        CryptoKeyPair: "readonly",
         Env: "readonly",
         ExportedHandler: "readonly",
       },
