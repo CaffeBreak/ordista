@@ -1,0 +1,4 @@
+{
+  "extends": "@cffnpwr/tsconfig/base",
+  "include": ["src", "cloudflare.config.ts", ".cloudflare/types"],
+}
