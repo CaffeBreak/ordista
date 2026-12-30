@@ -9,6 +9,10 @@ import {
 
 import { maxPaymentMethodNameLength } from "../payment-method-name.ts";
 
+export const registerPaymentMethodCustomId = "invoice-settings payment-method register";
+
+export const registerNamesCustomId = "names";
+
 export const invoiceSettingsCommand = {
   name: "invoice-settings",
   description: "サーバーの請求の設定を管理する",
