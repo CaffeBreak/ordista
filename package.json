@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun run commands:register",
     "dev": "cf dev",
     "deploy": "cf deploy",
+    "postdeploy": "bun run commands:register",
     "types": "cf workers types",
     "typecheck": "bun run --parallel typecheck:src typecheck:node typecheck:bun",
     "typecheck:src": "bun run types && tsc -p tsconfig.json",
