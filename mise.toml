@@ -1,0 +1,32 @@
+[settings]
+lockfile = true
+
+[tools]
+bun = "1.5.0"
+# NOTE: cfはcloudflare.config.tsの読み込みにNode.jsのmodule.registerHooksを使うためBunでは実行できない
+node = "26.15.1"
+"aqua:numtide/treefmt" = "2.6.0"
+yamlfmt = "0.21.0"
+yamllint = "1.38.0"
+# NOTE: miseはyamllintをuvとPythonでインストールするためuvとPythonを追加
+uv = "0.14.0"
+python = "3.15.3"
+rumdl = "0.4.4"
+
+[tasks.format]
+run = "treefmt"
+
+[tasks.lint]
+depends = ["lint:format", "lint:yaml", "lint:markdown", "lint:typescript"]
+
+[tasks."lint:format"]
+run = "treefmt --ci"
+
+[tasks."lint:yaml"]
+run = "yamllint ."
+
+[tasks."lint:markdown"]
+run = "rumdl check ."
+
+[tasks."lint:typescript"]
+run = "bun run lint"
