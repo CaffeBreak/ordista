@@ -1,0 +1,5 @@
+[install]
+# NOTE: 公開直後の悪意あるバージョンを避けるため、公開から3日（259200秒）未満のバージョンを除外
+minimumReleaseAge = 259200
+# NOTE: 自作パッケージを対象外に指定
+minimumReleaseAgeExcludes = ["@cffnpwr/tsconfig", "@cffnpwr/eslint-config"]

@@ -1,0 +1,42 @@
+{
+  "name": "ordista",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "deploy": "cf deploy",
+    "types": "cf workers types",
+    "typecheck": "bun run --parallel typecheck:src typecheck:node typecheck:bun",
+    "typecheck:src": "bun run types && tsc -p tsconfig.json",
+    "typecheck:node": "tsc -p tsconfig.node.json",
+    "typecheck:bun": "tsc -p tsconfig.bun.json",
+    "lint": "bun run --bun eslint . --max-warnings 0",
+    "test": "vitest run",
+    "db:generate": "bun run --bun drizzle-kit generate"
+  },
+  "dependencies": {
+    "@discordjs/rest": "2.6.3",
+    "discord-api-types": "0.38.65",
+    "discord-interactions": "4.4.0",
+    "drizzle-orm": "1.0.0-rc.6",
+    "hono": "5.0.6",
+    "uuid": "14.0.3"
+  },
+  "devDependencies": {
+    "@cffnpwr/eslint-config": "2.1.0",
+    "@cffnpwr/tsconfig": "1.0.0",
+    "@cloudflare/vite-plugin": "2.2.3",
+    "@cloudflare/vitest-plugin": "1.13.2",
+    "@types/bun": "1.5.0",
+    "@types/node": "26.6.12",
+    "@typescript-eslint/parser": "8.77.0",
+    "@typescript/native": "npm:typescript@7.1.2",
+    "cf": "1.4.0",
+    "drizzle-kit": "1.0.0-rc.6",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
