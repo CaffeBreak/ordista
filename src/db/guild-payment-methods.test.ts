@@ -4,7 +4,9 @@ import { drizzle } from "drizzle-orm/d1";
 import { describe, expect, it } from "vitest";
 
 import {
+  deleteGuildPaymentMethod,
   insertGuildPaymentMethod,
+  selectGuildPaymentMethodNames,
   updateGuildPaymentMethodName,
 } from "./guild-payment-methods.ts";
 import { guildPaymentMethods } from "./schema.ts";
@@ -177,5 +179,57 @@ describe("updateGuildPaymentMethodName", () => {
 
     expect(result).toBe(want);
     expect(await selectGuildPaymentMethods()).toEqual(registered);
+  });
+});
+
+describe("deleteGuildPaymentMethod", () => {
+  it("[positive] 同じ名前がほかのサーバーにもあるとき、そのサーバーの行だけを削除して「true」を返す", async () => {
+    await db.insert(guildPaymentMethods).values([
+      { guildId, name: "現金" },
+      { guildId, name: "銀行振込" },
+      { guildId: otherGuildId, name: "現金" },
+    ]);
+
+    const result = await deleteGuildPaymentMethod(env.DB, {
+      guildId,
+      name: "現金",
+    });
+
+    expect(result).toBe(true);
+    expect(await selectGuildPaymentMethods()).toEqual([
+      { guildId, name: "銀行振込" },
+      { guildId: otherGuildId, name: "現金" },
+    ]);
+  });
+
+  it("[negative] 名前がほかのサーバーにだけあるとき、行を変更せずに「false」を返す", async () => {
+    const registered = [
+      { guildId, name: "銀行振込" },
+      { guildId: otherGuildId, name: "現金" },
+    ];
+    await db.insert(guildPaymentMethods).values(registered);
+
+    const result = await deleteGuildPaymentMethod(env.DB, {
+      guildId,
+      name: "現金",
+    });
+
+    expect(result).toBe(false);
+    expect(await selectGuildPaymentMethods()).toEqual(registered);
+  });
+});
+
+describe("selectGuildPaymentMethodNames", () => {
+  it("[positive] ほかのサーバーにも支払い方法があるとき、そのサーバーの名前だけを名前順で返す", async () => {
+    await db.insert(guildPaymentMethods).values([
+      { guildId, name: "銀行振込" },
+      { guildId: otherGuildId, name: "電子マネー" },
+      { guildId, name: "現金" },
+      { guildId, name: "PayPay" },
+    ]);
+
+    const names = await selectGuildPaymentMethodNames(env.DB, guildId);
+
+    expect(names).toEqual(["PayPay", "現金", "銀行振込"]);
   });
 });
