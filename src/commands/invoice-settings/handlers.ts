@@ -21,8 +21,8 @@ import {
   createEphemeralComponentsMessage,
   createEphemeralMessage,
 } from "../../interactions/ephemeral-message.ts";
+import { maxPaymentMethodNameLength } from "../payment-method-name.ts";
 
-import { maxPaymentMethodNameLength } from "./definition.ts";
 import {
   focusedNameInteractionSchema,
   guildInteractionSchema,

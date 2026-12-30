@@ -7,7 +7,7 @@ import {
   PermissionFlagsBits,
 } from "discord-api-types/v10";
 
-export const maxPaymentMethodNameLength = 100;
+import { maxPaymentMethodNameLength } from "../payment-method-name.ts";
 
 export const invoiceSettingsCommand = {
   name: "invoice-settings",
