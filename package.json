@@ -20,7 +20,8 @@
     "discord-interactions": "4.4.0",
     "drizzle-orm": "1.0.0-rc.6",
     "hono": "5.0.6",
-    "uuid": "14.0.3"
+    "uuid": "14.0.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cffnpwr/eslint-config": "2.1.0",
