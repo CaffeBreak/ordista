@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   activateInvoice,
+  cancelInvoice,
   insertDraftInvoice,
   selectDraftInvoice,
   selectGroupNames,
@@ -258,5 +259,54 @@ describe("activateInvoice", () => {
       paymentMethods: [],
       targets: [],
     });
+  });
+});
+
+describe("cancelInvoice", () => {
+  const activeInvoice = createInvoice({
+    status: "active",
+    messageId: "900",
+    groupName: "忘年会",
+  });
+  const otherInvoice = createInvoice({
+    id: createId(now.getTime() + 1),
+    status: "active",
+    messageId: "901",
+    groupName: "忘年会",
+  });
+
+  it("[positive] 請求者が「active」の請求を指定したとき、その請求だけを「cancelled」にしてtrueを返す", async () => {
+    await db.insert(invoices).values([activeInvoice, otherInvoice]);
+
+    const isCancelled = await cancelInvoice(env.DB, {
+      id: activeInvoice.id,
+      creatorId: "100",
+    });
+
+    expect(isCancelled).toBe(true);
+    expect(await db.select().from(invoices).orderBy(asc(invoices.id)))
+      .toEqual([{ ...activeInvoice, status: "cancelled" }, otherInvoice]);
+  });
+
+  it.each<{ condition: string; status: Invoice["status"]; creatorId: string; }>([
+    {
+      condition: "請求者でない人が指定した",
+      status: "active",
+      creatorId: "101",
+    },
+    { condition: "請求が「draft」", status: "draft", creatorId: "100" },
+    { condition: "請求が「cancelled」", status: "cancelled", creatorId: "100" },
+  ])("[negative] 「$condition」とき、何も変えずにfalseを返す", async ({ status, creatorId }) => {
+    const invoice = { ...activeInvoice, status };
+    await db.insert(invoices).values([invoice, otherInvoice]);
+
+    const isCancelled = await cancelInvoice(env.DB, {
+      id: invoice.id,
+      creatorId,
+    });
+
+    expect(isCancelled).toBe(false);
+    expect(await db.select().from(invoices).orderBy(asc(invoices.id)))
+      .toEqual([invoice, otherInvoice]);
   });
 });
