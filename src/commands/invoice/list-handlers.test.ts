@@ -455,7 +455,7 @@ describe("createViewSelectHandler", () => {
     return { response, calls: selectViewerInvoice.mock.calls };
   };
 
-  it("[positive] 自分が作った請求を選んだとき、内容と全員の支払い状況を本人だけに表示する", async () => {
+  it("[positive] 自分が作った請求に支払い済みの人がいるとき、全員の支払い状況と「確認済みにする」「差し戻す」ボタンを表示する", async () => {
     const { response, calls } = await select(createdInvoice);
 
     expect(response).toEqual(createResponse([
@@ -475,10 +475,51 @@ describe("createViewSelectHandler", () => {
           "確認済み（PayPay）：<@207>",
         ].join("\n"),
       },
+      {
+        type: ComponentType.ActionRow,
+        components: [
+          {
+            type: ComponentType.Button,
+            style: ButtonStyle.Primary,
+            label: "確認済みにする",
+            custom_id: `invoice confirm:${createHexId(1)}`,
+          },
+          {
+            type: ComponentType.Button,
+            style: ButtonStyle.Secondary,
+            label: "差し戻す",
+            custom_id: `invoice reject:${createHexId(1)}`,
+          },
+        ],
+      },
     ]));
     expect(calls).toEqual([
       [env.DB, { id: createdInvoice.id, userId: viewerId }],
     ]);
+  });
+
+  it("[positive] 自分が作った請求に支払い済みの人がいないとき、ボタンを付けずに表示する", async () => {
+    const { response } = await select(createInvoice(1, {
+      targets: [
+        createTarget("201", "unpaid"),
+        createTarget("202", "confirmed", "現金"),
+      ],
+    }));
+
+    expect(response).toEqual(createResponse([
+      {
+        type: ComponentType.TextDisplay,
+        content: [
+          "タイトル：請求1",
+          "金額：5,000円",
+          "期日：2027-01-15",
+          "グループ：忘年会",
+          "",
+          "未払い：<@201>",
+          "確認済み（現金）：<@202>",
+        ].join("\n"),
+      },
+    ]));
   });
 
   it("[positive] 自分宛ての未払いの請求を選んだとき、自分の支払い状況と「支払いを報告」ボタンを表示する", async () => {
