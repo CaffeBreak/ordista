@@ -1,6 +1,11 @@
-import { Hono } from "hono";
+import { createApp } from "./app.ts";
 
-const app = new Hono<{ Bindings: Env; }>();
+const app = createApp({
+  commands: {},
+  autocompletes: {},
+  components: {},
+  modals: {},
+});
 
 export default {
   fetch: app.fetch,
