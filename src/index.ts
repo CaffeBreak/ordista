@@ -7,11 +7,14 @@ import * as invoiceSettingsList from "./commands/invoice-settings/list-handlers.
 import {
   continueInvoiceCustomId,
   createInvoiceCustomId,
+  reportInvoiceCustomId,
 } from "./commands/invoice/definition.ts";
 import * as invoice from "./commands/invoice/handlers.ts";
+import * as invoiceReport from "./commands/invoice/report-handlers.ts";
 import * as invoiceSelection from "./commands/invoice/selection-handlers.ts";
 import * as paymentMethod from "./commands/payment-method/handlers.ts";
 import * as guildPaymentMethodStore from "./db/guild-payment-methods.ts";
+import * as invoiceTargetStore from "./db/invoice-targets.ts";
 import * as invoiceStore from "./db/invoices.ts";
 import * as paymentMethodStore from "./db/payment-methods.ts";
 import * as discordMessages from "./discord/messages.ts";
@@ -20,6 +23,7 @@ import * as discordThreads from "./discord/threads.ts";
 const stores = {
   ...guildPaymentMethodStore,
   ...invoiceStore,
+  ...invoiceTargetStore,
   ...paymentMethodStore,
 };
 
@@ -54,6 +58,7 @@ const app = createApp({
   components: {
     [continueInvoiceCustomId]: invoiceSelection
       .createContinueButtonHandler(stores),
+    [reportInvoiceCustomId]: invoiceReport.createReportButtonHandler(stores),
     [registerPaymentMethodCustomId]: invoiceSettingsList
       .createRegisterButtonHandler(stores),
   },
@@ -64,6 +69,7 @@ const app = createApp({
       ...discordThreads,
     }),
     [createInvoiceCustomId]: invoice.createDraftModalHandler(stores),
+    [reportInvoiceCustomId]: invoiceReport.createReportModalHandler(stores),
     [registerPaymentMethodCustomId]: invoiceSettingsList
       .createRegisterModalHandler(stores),
   },

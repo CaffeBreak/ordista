@@ -6,6 +6,7 @@ import {
   descriptionCustomId,
   dueDateCustomId,
   groupCustomId,
+  paidMethodCustomId,
   paymentMethodsCustomId,
   targetsCustomId,
   titleCustomId,
@@ -31,6 +32,10 @@ export const memberInteractionSchema = z.object({
   channelId: channel.id,
   creatorId: member.user.id,
 }));
+
+export const reporterInteractionSchema = z.object({
+  member: z.object({ user: z.object({ id: z.string() }) }),
+}).transform(({ member }) => ({ userId: member.user.id }));
 
 const userSchema = z.object({
   username: z.string(),
@@ -130,3 +135,16 @@ export const draftModalDataSchema = z.object({
   amount: amount.component.value,
   dueDate: dueDate.component.value,
 }));
+
+export const reportModalDataSchema = z.object({
+  components: z.tuple([
+    z.object({
+      type: z.literal(ComponentType.Label),
+      component: z.object({
+        type: z.literal(ComponentType.StringSelect),
+        custom_id: z.literal(paidMethodCustomId),
+        values: z.tuple([z.string()]),
+      }),
+    }),
+  ]),
+}).transform(({ components: [label] }) => label.component.values[0]);

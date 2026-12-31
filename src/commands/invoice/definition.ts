@@ -26,6 +26,8 @@ export const paymentMethodsCustomId = "payment-methods";
 
 export const groupCustomId = "group";
 
+export const paidMethodCustomId = "paid-method";
+
 export const invoiceCommand = {
   name: "invoice",
   description: "請求を管理する",

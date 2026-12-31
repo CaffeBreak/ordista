@@ -2,6 +2,8 @@ import type { APIMessageTopLevelComponent } from "discord-api-types/v10";
 
 import { ComponentType, MessageFlags } from "discord-api-types/v10";
 
+import type { InvoiceTargetState } from "../../db/invoice-targets.ts";
+
 import type { DraftContent, DraftInputError } from "./input.ts";
 import type { SelectionError } from "./selection.ts";
 
@@ -111,3 +113,25 @@ export const createSelectionErrorText = (errors: SelectionError[]): string => [
   "入力が不正です",
   ...errors.map(toSelectionErrorText),
 ].join("\n");
+
+export const createInvoiceTargetStateText = (
+  state: InvoiceTargetState | undefined,
+): string => {
+  if (state === undefined || state.invoiceStatus === "draft") {
+    return "この請求は有効ではありません";
+  }
+  if (state.invoiceStatus === "cancelled") {
+    return "この請求は取り消し済みです";
+  }
+
+  switch (state.targetState) {
+    case null:
+      return "被請求者のみ支払い報告が可能です";
+    case "unpaid":
+      return "この請求は未払いです";
+    case "paid":
+      return "この請求は支払い済みです";
+    case "confirmed":
+      return "この請求は確認済みです";
+  }
+};
