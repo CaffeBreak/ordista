@@ -122,3 +122,20 @@ export const activateInvoice = async (
       .where(matchesDraft),
   ]);
 };
+
+export const cancelInvoice = async (
+  d1: Env["DB"],
+  { id, creatorId }: { id: Uint8Array; creatorId: string; },
+): Promise<boolean> => {
+  const updatedRows = await drizzle(d1)
+    .update(invoices)
+    .set({ status: "cancelled" })
+    .where(and(
+      eq(invoices.id, id),
+      eq(invoices.creatorId, creatorId),
+      eq(invoices.status, "active"),
+    ))
+    .returning();
+
+  return updatedRows.length > 0;
+};

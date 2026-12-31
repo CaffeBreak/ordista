@@ -4,10 +4,14 @@ import {
 } from "./commands/invoice-settings/definition.ts";
 import * as invoiceSettings from "./commands/invoice-settings/handlers.ts";
 import * as invoiceSettingsList from "./commands/invoice-settings/list-handlers.ts";
+import * as invoiceCancel from "./commands/invoice/cancel-handlers.ts";
 import {
+  cancelInvoiceCustomId,
+  confirmCancellationCustomId,
   confirmPaymentCustomId,
   continueInvoiceCustomId,
   createInvoiceCustomId,
+  dismissCancellationCustomId,
   rejectPaymentCustomId,
   reportInvoiceCustomId,
   viewInvoiceCustomId,
@@ -64,12 +68,21 @@ const app = createApp({
     ),
   },
   components: {
+    [cancelInvoiceCustomId]: invoiceCancel.createCancelButtonHandler(stores),
+    [confirmCancellationCustomId]: invoiceCancel
+      .createConfirmCancellationButtonHandler({
+        ...stores,
+        ...discordMessages,
+        ...discordThreads,
+      }),
     [confirmPaymentCustomId]: invoiceReview.createReviewButtonHandler(
       stores,
       "confirm",
     ),
     [continueInvoiceCustomId]: invoiceSelection
       .createContinueButtonHandler(stores),
+    [dismissCancellationCustomId]: invoiceCancel
+      .createDismissCancellationButtonHandler(stores),
     [rejectPaymentCustomId]: invoiceReview.createReviewButtonHandler(
       stores,
       "reject",

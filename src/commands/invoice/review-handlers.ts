@@ -1,21 +1,11 @@
-import type {
-  APIInteractionResponseUpdateMessage,
-  APIModalInteractionResponse,
-} from "discord-api-types/v10";
+import type { APIModalInteractionResponse } from "discord-api-types/v10";
 
-import {
-  ComponentType,
-  InteractionResponseType,
-  MessageFlags,
-} from "discord-api-types/v10";
+import { ComponentType, InteractionResponseType } from "discord-api-types/v10";
 
 import type * as invoiceTargetStore from "../../db/invoice-targets.ts";
 import type { ReviewedState } from "../../db/invoice-targets.ts";
 import type * as viewerInvoiceStore from "../../db/viewer-invoices.ts";
-import type {
-  ViewerInvoice,
-  ViewerInvoiceTarget,
-} from "../../db/viewer-invoices.ts";
+import type { ViewerInvoiceTarget } from "../../db/viewer-invoices.ts";
 import type {
   ComponentHandler,
   ModalHandler,
@@ -26,13 +16,12 @@ import {
   rejectPaymentCustomId,
   targetsCustomId,
 } from "./definition.ts";
-import { createInvoiceComponents } from "./detail-message.ts";
 import {
   invoiceIdSchema,
   memberInteractionSchema,
   reviewModalDataSchema,
 } from "./interaction.ts";
-import { cancelledInvoiceText, createStatusMessage } from "./message.ts";
+import { createInvoiceUpdateResponse } from "./update-response.ts";
 
 interface Review {
   customId: string;
@@ -99,37 +88,6 @@ const createReviewModal = (
   },
 });
 
-const createUpdateResponse = (
-  invoice: ViewerInvoice | undefined,
-  creatorId: string,
-  resultText?: string,
-): APIInteractionResponseUpdateMessage => {
-  // NOTE: 確認・差し戻しのボタンは有効な請求だけに表示するため、見つからない場合は取り消し済みとして扱う
-  if (invoice === undefined) {
-    return {
-      type: InteractionResponseType.UpdateMessage,
-      data: createStatusMessage(cancelledInvoiceText),
-    };
-  }
-
-  return {
-    type: InteractionResponseType.UpdateMessage,
-    data: {
-      components: [
-        ...(resultText === undefined
-          ? []
-          : [{
-            type: ComponentType.TextDisplay,
-            content: resultText,
-          } as const]),
-        ...createInvoiceComponents(invoice, creatorId),
-      ],
-      flags: MessageFlags.IsComponentsV2,
-      allowed_mentions: { parse: [] },
-    },
-  };
-};
-
 const createResultText = (
   { resultSuffix }: Review,
   updatedCount: number,
@@ -153,7 +111,7 @@ export const createReviewButtonHandler = (
     ({ state }) => state === "paid",
   );
   if (paidTargets.length === 0) {
-    return createUpdateResponse(invoice, creatorId);
+    return createInvoiceUpdateResponse(invoice, creatorId);
   }
 
   return createReviewModal(reviews[action], id, paidTargets);
@@ -177,7 +135,7 @@ export const createReviewModalHandler = (
   });
   const invoice = await selectViewerInvoice(env.DB, { id, userId: creatorId });
 
-  return createUpdateResponse(
+  return createInvoiceUpdateResponse(
     invoice,
     creatorId,
     createResultText(review, updatedCount, userIds.length - updatedCount),

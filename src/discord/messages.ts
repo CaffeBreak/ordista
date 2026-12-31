@@ -1,4 +1,5 @@
 import type {
+  RESTPatchAPIChannelMessageJSONBody,
   RESTPatchAPIInteractionOriginalResponseJSONBody,
   RESTPostAPIChannelMessageJSONBody,
 } from "discord-api-types/v10";
@@ -22,6 +23,19 @@ export const createChannelMessage = async (
     .post(Routes.channelMessages(channelId), { body: message });
 
   return createdMessageSchema.parse(createdMessage);
+};
+
+export const updateChannelMessage = async (
+  botToken: string,
+  { channelId, messageId, message }: {
+    channelId: string;
+    messageId: string;
+    message: RESTPatchAPIChannelMessageJSONBody;
+  },
+): Promise<void> => {
+  await createRestClient()
+    .setToken(botToken)
+    .patch(Routes.channelMessage(channelId, messageId), { body: message });
 };
 
 export const deleteChannelMessage = async (

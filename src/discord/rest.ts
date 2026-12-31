@@ -15,3 +15,8 @@ export const createRestClient = (): REST => new REST({
 export const isMissingPermissionError = (error: unknown): boolean => (
   error instanceof DiscordAPIError && missingPermissionCodes.has(error.code)
 );
+
+export const isArchivedThreadError = (error: unknown): boolean => (
+  error instanceof DiscordAPIError
+  && error.code === RESTJSONErrorCodes.InvalidActionOnArchivedThread
+);
