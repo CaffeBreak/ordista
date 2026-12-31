@@ -1,5 +1,9 @@
 import { createApp } from "./app.ts";
+import {
+  registerPaymentMethodCustomId,
+} from "./commands/invoice-settings/definition.ts";
 import * as invoiceSettings from "./commands/invoice-settings/handlers.ts";
+import * as invoiceSettingsList from "./commands/invoice-settings/list-handlers.ts";
 import * as paymentMethod from "./commands/payment-method/handlers.ts";
 import * as guildPaymentMethodStore from "./db/guild-payment-methods.ts";
 import * as paymentMethodStore from "./db/payment-methods.ts";
@@ -19,9 +23,8 @@ const app = createApp({
     "invoice-settings payment-method edit": invoiceSettings.createEditHandler(
       stores,
     ),
-    "invoice-settings payment-method list": invoiceSettings.createListHandler(
-      stores,
-    ),
+    "invoice-settings payment-method list": invoiceSettingsList
+      .createListHandler(stores),
     "payment-method add": paymentMethod.createAddHandler(stores),
     "payment-method remove": paymentMethod.createRemoveHandler(stores),
     "payment-method list": paymentMethod.createListHandler(stores),
@@ -34,8 +37,14 @@ const app = createApp({
       stores,
     ),
   },
-  components: {},
-  modals: {},
+  components: {
+    [registerPaymentMethodCustomId]: invoiceSettingsList
+      .createRegisterButtonHandler(stores),
+  },
+  modals: {
+    [registerPaymentMethodCustomId]: invoiceSettingsList
+      .createRegisterModalHandler(stores),
+  },
 });
 
 export default {

@@ -1,4 +1,7 @@
+import { ComponentType } from "discord-api-types/v10";
 import { z } from "zod";
+
+import { registerNamesCustomId } from "./definition.ts";
 
 const optionSchema = z.object({
   name: z.string(),
@@ -49,6 +52,23 @@ export const focusedNameInteractionSchema = createSubcommandInteractionSchema(
   partialName: group.options[0].options.value,
 }));
 
-export const guildInteractionSchema = z.object({
+export const memberInteractionSchema = z.object({
   guild_id: z.string(),
-}).transform(({ guild_id: guildId }) => ({ guildId }));
+  member: z.object({ user: z.object({ id: z.string() }) }),
+}).transform(({ guild_id: guildId, member }) => ({
+  guildId,
+  userId: member.user.id,
+}));
+
+export const registerModalDataSchema = z.object({
+  components: z.tuple([
+    z.object({
+      type: z.literal(ComponentType.Label),
+      component: z.object({
+        type: z.literal(ComponentType.StringSelect),
+        custom_id: z.literal(registerNamesCustomId),
+        values: z.tuple([z.string()], z.string()),
+      }),
+    }),
+  ]),
+}).transform(({ components: [label] }) => label.component.values);

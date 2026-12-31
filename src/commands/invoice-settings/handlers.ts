@@ -1,9 +1,6 @@
 import type { APIInteractionResponse } from "discord-api-types/v10";
 
-import {
-  ComponentType,
-  InteractionResponseType,
-} from "discord-api-types/v10";
+import { InteractionResponseType } from "discord-api-types/v10";
 import { z } from "zod";
 
 import type * as guildPaymentMethodStore from "../../db/guild-payment-methods.ts";
@@ -17,15 +14,11 @@ import type {
 } from "../../interactions/dispatch.ts";
 
 import { maxPaymentMethodCount } from "../../db/guild-payment-methods.ts";
-import {
-  createEphemeralComponentsMessage,
-  createEphemeralMessage,
-} from "../../interactions/ephemeral-message.ts";
+import { createEphemeralMessage } from "../../interactions/ephemeral-message.ts";
 import { maxPaymentMethodNameLength } from "../payment-method-name.ts";
 
 import {
   focusedNameInteractionSchema,
-  guildInteractionSchema,
   nameInteractionSchema,
   renameInteractionSchema,
 } from "./interaction.ts";
@@ -75,14 +68,6 @@ const toRenameResultText = (
     case "newNameAlreadyRegistered":
       return toAlreadyRegisteredText(newName);
   }
-};
-
-const createNameListText = (title: string, names: string[]): string => {
-  const lines = names.length === 0
-    ? ["登録されていません。"]
-    : names.map((name) => `- ${name}`);
-
-  return [title, ...lines].join("\n");
 };
 
 export const createAddHandler = (
@@ -144,21 +129,6 @@ export const createEditHandler = (
   return createEphemeralMessage({
     content: toRenameResultText(result, { name, newName }),
   });
-};
-
-export const createListHandler = (
-  { selectGuildPaymentMethodNames }: Pick<
-    GuildPaymentMethodStore,
-    "selectGuildPaymentMethodNames"
-  >,
-): CommandHandler => async ({ interaction, env }) => {
-  const { guildId } = guildInteractionSchema.parse(interaction);
-
-  const names = await selectGuildPaymentMethodNames(env.DB, guildId);
-
-  return createEphemeralComponentsMessage([
-    { type: ComponentType.TextDisplay, content: createNameListText("支払い方法", names) },
-  ]);
 };
 
 export const createNameAutocompleteHandler = (

@@ -12,7 +12,6 @@ import {
   ApplicationCommandOptionType,
   ApplicationCommandType,
   ChannelType,
-  ComponentType,
   GuildMemberFlags,
   InteractionResponseType,
   InteractionType,
@@ -26,7 +25,6 @@ import type * as guildPaymentMethodStore from "../../db/guild-payment-methods.ts
 import {
   createAddHandler,
   createEditHandler,
-  createListHandler,
   createNameAutocompleteHandler,
   createRemoveHandler,
 } from "./handlers.ts";
@@ -306,39 +304,6 @@ describe("createEditHandler", () => {
     });
 
     expect(updateGuildPaymentMethodName.mock.calls).toEqual([]);
-  });
-});
-
-describe("createListHandler", () => {
-  it.each([
-    {
-      condition: "2件",
-      names: ["現金", "銀行振込"],
-      content: "支払い方法\n- 現金\n- 銀行振込",
-    },
-    { condition: "0件", names: [], content: "支払い方法\n登録されていません。" },
-  ])("[positive] サーバーの支払い方法が「$condition」のとき、サーバーの一覧を文字で返す", async ({ names, content }) => {
-    const selectGuildPaymentMethodNames = vi.fn<GuildPaymentMethodStore["selectGuildPaymentMethodNames"]>()
-      .mockResolvedValue(names);
-    const handler = createListHandler({ selectGuildPaymentMethodNames });
-
-    const response = await handler({
-      interaction: createCommandInteraction("list", []),
-      env,
-      executionCtx,
-    });
-
-    expect(response).toEqual({
-      type: InteractionResponseType.ChannelMessageWithSource,
-      data: {
-        components: [{ type: ComponentType.TextDisplay, content }],
-        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
-        allowed_mentions: { parse: [] },
-      },
-    });
-    expect(selectGuildPaymentMethodNames.mock.calls).toEqual([
-      [env.DB, guildId],
-    ]);
   });
 });
 
