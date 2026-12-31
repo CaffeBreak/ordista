@@ -20,3 +20,8 @@ export const isArchivedThreadError = (error: unknown): boolean => (
   error instanceof DiscordAPIError
   && error.code === RESTJSONErrorCodes.InvalidActionOnArchivedThread
 );
+
+export const isUnknownMessageError = (error: unknown): boolean => (
+  error instanceof DiscordAPIError
+  && error.code === RESTJSONErrorCodes.UnknownMessage
+);

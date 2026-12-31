@@ -7,7 +7,7 @@ import type {
 import { Routes } from "discord-api-types/v10";
 import { z } from "zod";
 
-import { createRestClient } from "./rest.ts";
+import { createRestClient, isUnknownMessageError } from "./rest.ts";
 
 const createdMessageSchema = z.object({ id: z.string() });
 
@@ -23,6 +23,25 @@ export const createChannelMessage = async (
     .post(Routes.channelMessages(channelId), { body: message });
 
   return createdMessageSchema.parse(createdMessage);
+};
+
+export const hasChannelMessage = async (
+  botToken: string,
+  { channelId, messageId }: { channelId: string; messageId: string; },
+): Promise<boolean> => {
+  try {
+    await createRestClient()
+      .setToken(botToken)
+      .get(Routes.channelMessage(channelId, messageId));
+  } catch (error) {
+    if (isUnknownMessageError(error)) {
+      return false;
+    }
+
+    throw error;
+  }
+
+  return true;
 };
 
 export const updateChannelMessage = async (
