@@ -23,10 +23,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
 import type * as invoiceStore from "../../db/invoices.ts";
+import type * as paymentMethodStore from "../../db/payment-methods.ts";
 
-import { createDraftModalHandler, showCreateModal } from "./handlers.ts";
+import { createDraftModalHandler, createShowModalHandler } from "./handlers.ts";
 
 type InvoiceStore = typeof invoiceStore;
+type PaymentMethodStore = typeof paymentMethodStore;
 
 const executionCtx: ExecutionContext = {
   waitUntil: () => {},
@@ -120,6 +122,12 @@ const createStore = () => ({
     .mockResolvedValue(id),
 });
 
+const createPaymentMethodStore = (names: string[]) => ({
+  selectPaymentMethodNames: vi
+    .fn<PaymentMethodStore["selectPaymentMethodNames"]>()
+    .mockResolvedValue(names),
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime("2026-12-31T03:00:00Z");
@@ -129,9 +137,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("showCreateModal", () => {
-  it("[positive] コマンドを実行したとき、入力欄が4つのモーダルを返す", async () => {
-    const response = await showCreateModal({
+describe("createShowModalHandler", () => {
+  it("[positive] 自分の支払い方法がある人がコマンドを実行したとき、入力欄が4つのモーダルを返す", async () => {
+    const store = createPaymentMethodStore(["現金"]);
+    const handler = createShowModalHandler(store);
+
+    const response = await handler({
       interaction: commandInteraction,
       env,
       executionCtx,
@@ -191,6 +202,42 @@ describe("showCreateModal", () => {
             },
           },
         ],
+      },
+    });
+    expect(store.selectPaymentMethodNames.mock.calls).toEqual([
+      [env.DB, { guildId: "200", userId: "100" }],
+    ]);
+  });
+
+  it.each<{
+    condition: string;
+    interaction: APIChatInputApplicationCommandInteraction;
+    names: string[];
+  }>([
+    {
+      condition: "実行した場所がプライベートスレッド",
+      interaction: {
+        ...commandInteraction,
+        channel: { id: "300", type: ChannelType.PrivateThread },
+      },
+      names: ["現金"],
+    },
+    {
+      condition: "自分の支払い方法が0件",
+      interaction: commandInteraction,
+      names: [],
+    },
+  ])("[negative] 「$condition」とき、モーダルを開かずに本人だけに表示するメッセージを返す", async ({ interaction, names }) => {
+    const handler = createShowModalHandler(createPaymentMethodStore(names));
+
+    const response = await handler({ interaction, env, executionCtx });
+
+    expect(response).toEqual({
+      type: InteractionResponseType.ChannelMessageWithSource,
+      data: {
+        content: expect.any(String),
+        flags: MessageFlags.Ephemeral,
+        allowed_mentions: { parse: [] },
       },
     });
   });

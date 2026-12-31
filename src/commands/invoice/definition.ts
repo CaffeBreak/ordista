@@ -10,6 +10,8 @@ export const createInvoiceCustomId = "invoice create";
 
 export const continueInvoiceCustomId = "invoice create continue";
 
+export const reportInvoiceCustomId = "invoice report";
+
 export const titleCustomId = "title";
 
 export const descriptionCustomId = "description";
@@ -17,6 +19,12 @@ export const descriptionCustomId = "description";
 export const amountCustomId = "amount";
 
 export const dueDateCustomId = "due-date";
+
+export const targetsCustomId = "targets";
+
+export const paymentMethodsCustomId = "payment-methods";
+
+export const groupCustomId = "group";
 
 export const invoiceCommand = {
   name: "invoice",
