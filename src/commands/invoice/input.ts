@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { createInvoiceText } from "./message.ts";
+import { toTokyoDate } from "./tokyo-date.ts";
 
 export const maxInvoiceTextLength = 2000;
 
@@ -48,20 +49,6 @@ const amountSchema = z.string()
   .regex(amountPattern)
   .transform(Number)
   .pipe(z.int().min(1));
-
-const toTokyoDate = (date: Date): string => {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    timeZone: "Asia/Tokyo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const { year, month, day } = Object.fromEntries(
-    parts.map(({ type, value }) => [type, value]),
-  );
-
-  return `${year}-${month}-${day}`;
-};
 
 const dueDateSchema = z.string()
   .trim()
