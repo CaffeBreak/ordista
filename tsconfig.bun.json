@@ -1,4 +1,4 @@
 {
   "extends": "@cffnpwr/tsconfig/bun",
-  "include": ["eslint.config.ts", "drizzle.config.ts"]
+  "include": ["eslint.config.ts", "drizzle.config.ts", "scripts"]
 }

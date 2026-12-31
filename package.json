@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "bun run commands:register",
     "dev": "cf dev",
     "deploy": "cf deploy",
+    "postdeploy": "bun run commands:register",
     "types": "cf workers types",
     "typecheck": "bun run --parallel typecheck:src typecheck:node typecheck:bun",
     "typecheck:src": "bun run types && tsc -p tsconfig.json",
@@ -12,7 +14,8 @@
     "typecheck:bun": "tsc -p tsconfig.bun.json",
     "lint": "bun run --bun eslint . --max-warnings 0",
     "test": "vitest run",
-    "db:generate": "bun run --bun drizzle-kit generate"
+    "db:generate": "bun run --bun drizzle-kit generate",
+    "commands:register": "bun run --env-file=.dev.vars scripts/register-commands.ts"
   },
   "dependencies": {
     "@discordjs/rest": "2.6.3",

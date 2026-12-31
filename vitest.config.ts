@@ -1,9 +1,21 @@
-import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 
+const migrations = await readD1Migrations({
+  projectPath: import.meta.dirname,
+  migrationsDir: "drizzle",
+  migrationsPattern: "drizzle/*/migration.sql",
+});
+
 export default defineConfig({
-  plugins: [cloudflareTest({ config: true })],
+  plugins: [
+    cloudflareTest({
+      config: true,
+      miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
+    }),
+  ],
   test: {
+    setupFiles: ["./vitest.setup.ts"],
     deps: {
       optimizer: {
         ssr: {
