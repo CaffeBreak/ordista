@@ -1,4 +1,4 @@
-import { and, asc, eq, exists } from "drizzle-orm";
+import { and, asc, eq, exists, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { invoicePaymentMethods, invoices, invoiceTargets } from "./schema.ts";
@@ -6,6 +6,8 @@ import { invoicePaymentMethods, invoices, invoiceTargets } from "./schema.ts";
 type InvoiceTarget = typeof invoiceTargets.$inferSelect;
 
 type InvoiceTargetKey = Pick<InvoiceTarget, "invoiceId" | "userId">;
+
+export type ReviewedState = Exclude<InvoiceTarget["state"], "paid">;
 
 export interface InvoiceTargetState {
   invoiceStatus: typeof invoices.$inferSelect["status"];
@@ -65,4 +67,33 @@ export const updateUnpaidTargetToPaid = async (
     .returning();
 
   return updatedRows.length > 0;
+};
+
+export const updatePaidTargets = async (
+  d1: Env["DB"],
+  { invoiceId, creatorId, userIds, state }: {
+    invoiceId: Uint8Array;
+    creatorId: string;
+    userIds: string[];
+    state: ReviewedState;
+  },
+): Promise<number> => {
+  const db = drizzle(d1);
+  const createdInvoiceRows = db.select().from(invoices).where(and(
+    eq(invoices.id, invoiceId),
+    eq(invoices.creatorId, creatorId),
+    eq(invoices.status, "active"),
+  ));
+
+  const updatedRows = await db.update(invoiceTargets)
+    .set(state === "unpaid" ? { state, paidMethodName: null } : { state })
+    .where(and(
+      eq(invoiceTargets.invoiceId, invoiceId),
+      inArray(invoiceTargets.userId, userIds),
+      eq(invoiceTargets.state, "paid"),
+      exists(createdInvoiceRows),
+    ))
+    .returning();
+
+  return updatedRows.length;
 };

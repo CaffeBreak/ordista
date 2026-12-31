@@ -24,7 +24,10 @@ import { describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 
 import type * as viewerInvoiceStore from "../../db/viewer-invoices.ts";
-import type { ViewerInvoice } from "../../db/viewer-invoices.ts";
+import type {
+  ViewerInvoice,
+  ViewerInvoiceTarget,
+} from "../../db/viewer-invoices.ts";
 
 import { createListHandler, createViewSelectHandler } from "./list-handlers.ts";
 
@@ -77,6 +80,17 @@ const createHexId = (order: number): string => (
   `0199000a0b0c700d800e0f10${order.toString(16).padStart(8, "0")}`
 );
 
+const createTarget = (
+  userId: string,
+  state: ViewerInvoiceTarget["state"],
+  paidMethodName: string | null = null,
+): ViewerInvoiceTarget => ({
+  userId,
+  displayName: `名前${userId}`,
+  state,
+  paidMethodName,
+});
+
 const createInvoice = (
   order: number,
   override: Partial<ViewerInvoice> = {},
@@ -92,7 +106,7 @@ const createInvoice = (
   amount: 5000,
   dueDate: "2027-01-15",
   groupName: "忘年会",
-  targets: [{ userId: "201", state: "unpaid", paidMethodName: null }],
+  targets: [createTarget("201", "unpaid")],
   ...override,
 });
 
@@ -100,13 +114,13 @@ const createdInvoice = createInvoice(1, {
   title: "忘年会の会費",
   description: "12月の忘年会の会費です",
   targets: [
-    { userId: "201", state: "unpaid", paidMethodName: null },
-    { userId: "202", state: "paid", paidMethodName: "PayPay" },
-    { userId: "203", state: "unpaid", paidMethodName: null },
-    { userId: "204", state: "paid", paidMethodName: "現金" },
-    { userId: "205", state: "paid", paidMethodName: "PayPay" },
-    { userId: "206", state: "confirmed", paidMethodName: "現金" },
-    { userId: "207", state: "confirmed", paidMethodName: "PayPay" },
+    createTarget("201", "unpaid"),
+    createTarget("202", "paid", "PayPay"),
+    createTarget("203", "unpaid"),
+    createTarget("204", "paid", "現金"),
+    createTarget("205", "paid", "PayPay"),
+    createTarget("206", "confirmed", "現金"),
+    createTarget("207", "confirmed", "PayPay"),
   ],
 });
 
@@ -116,8 +130,8 @@ const targetedInvoice = createInvoice(2, {
   amount: 3000,
   groupName: "旅行",
   targets: [
-    { userId: viewerId, state: "unpaid", paidMethodName: null },
-    { userId: "201", state: "paid", paidMethodName: "現金" },
+    createTarget(viewerId, "unpaid"),
+    createTarget("201", "paid", "現金"),
   ],
 });
 
@@ -504,8 +518,8 @@ describe("createViewSelectHandler", () => {
     const { response } = await select({
       ...targetedInvoice,
       targets: [
-        { userId: viewerId, state, paidMethodName: "現金" },
-        { userId: "201", state: "unpaid", paidMethodName: null },
+        createTarget(viewerId, state, "現金"),
+        createTarget("201", "unpaid"),
       ],
     });
 

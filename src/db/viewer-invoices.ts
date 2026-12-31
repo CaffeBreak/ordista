@@ -24,7 +24,10 @@ export type ViewerRole = "creator" | "target";
 
 export type TargetState = InvoiceTarget["state"];
 
-export type ViewerInvoiceTarget = Pick<InvoiceTarget, "userId" | "state" | "paidMethodName">;
+export type ViewerInvoiceTarget = Pick<
+  InvoiceTarget,
+  "userId" | "displayName" | "state" | "paidMethodName"
+>;
 
 export interface ViewerInvoice extends Omit<Invoice, "groupName" | "messageId"> {
   messageId: string;
@@ -74,6 +77,7 @@ const selectActiveInvoices = async (
       invoice: getColumns(matchedInvoices),
       target: {
         userId: invoiceTargets.userId,
+        displayName: invoiceTargets.displayName,
         state: invoiceTargets.state,
         paidMethodName: invoiceTargets.paidMethodName,
       },
