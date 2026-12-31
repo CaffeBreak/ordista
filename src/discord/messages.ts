@@ -3,17 +3,12 @@ import type {
   RESTPostAPIChannelMessageJSONBody,
 } from "discord-api-types/v10";
 
-import { REST } from "@discordjs/rest";
 import { Routes } from "discord-api-types/v10";
 import { z } from "zod";
 
-const createdMessageSchema = z.object({ id: z.string() });
+import { createRestClient } from "./rest.ts";
 
-// NOTE: Workersはグローバルスコープのタイマーを許可しないため呼び出しごとに生成し、定期処理は無効化
-const createRestClient = (): REST => new REST({
-  hashSweepInterval: 0,
-  handlerSweepInterval: 0,
-});
+const createdMessageSchema = z.object({ id: z.string() });
 
 export const createChannelMessage = async (
   botToken: string,
