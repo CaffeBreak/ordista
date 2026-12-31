@@ -100,6 +100,8 @@ const toSelectionErrorText = (error: SelectionError): string => {
       return "- 請求先が不正です。請求先に請求者とbotを指定することはできません";
     case "nonViewerTarget":
       return "- 請求先が不正です。請求先にこの場所を閲覧できない人を指定することはできません";
+    case "nonThreadMemberTarget":
+      return "- 請求先が不正です。請求先にこのスレッドの参加者でない人を指定することはできません";
     case "tooLongMessage":
       return `${createErrorText("請求メッセージ", "2000字以下")}（${error.excessLength}字超過）`;
   }

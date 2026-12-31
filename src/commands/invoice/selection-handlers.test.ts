@@ -27,6 +27,7 @@ import { ZodError } from "zod";
 import type * as invoiceStore from "../../db/invoices.ts";
 import type * as paymentMethodStore from "../../db/payment-methods.ts";
 import type * as discordMessages from "../../discord/messages.ts";
+import type * as discordThreads from "../../discord/threads.ts";
 
 import {
   createContinueButtonHandler,
@@ -36,6 +37,7 @@ import {
 type InvoiceStore = typeof invoiceStore;
 type PaymentMethodStore = typeof paymentMethodStore;
 type DiscordMessages = typeof discordMessages;
+type DiscordThreads = typeof discordThreads;
 
 const testEnv: Env = {
   ...env,
@@ -198,6 +200,11 @@ const createModalInteraction = (
   },
 });
 
+const createPrivateThreadInteraction = (): APIModalSubmitInteraction => ({
+  ...createModalInteraction(),
+  channel: { id: "300", type: ChannelType.PrivateThread, name: "雑談" },
+});
+
 const createMessageText = (groupName: string): string => [
   "<@201> <@202> <@203>",
   "",
@@ -236,6 +243,8 @@ const createDependencies = () => ({
   selectPaymentMethodNames: vi
     .fn<PaymentMethodStore["selectPaymentMethodNames"]>()
     .mockResolvedValue(["現金", "銀行振込"]),
+  getThreadMemberIds: vi.fn<DiscordThreads["getThreadMemberIds"]>()
+    .mockResolvedValue(new Set(["100", "201", "202", "203"])),
   activateInvoice: vi.fn<InvoiceStore["activateInvoice"]>()
     .mockResolvedValue(undefined),
   selectInvoiceStatus: vi.fn<InvoiceStore["selectInvoiceStatus"]>()
@@ -388,6 +397,36 @@ describe("createContinueButtonHandler", () => {
       .toEqual([[testEnv.DB, "200"]]);
   });
 
+  it("[positive] プライベートスレッドで押したとき、請求先の説明がスレッドの参加者についての文になる", async () => {
+    const handler = createContinueButtonHandler(createDependencies());
+
+    const response = await handler({
+      interaction: {
+        ...buttonInteraction,
+        channel: { id: "300", type: ChannelType.PrivateThread, name: "雑談" },
+      },
+      env: testEnv,
+      executionCtx: createExecutionContext().executionCtx,
+      argument: hexId,
+    });
+
+    expect(response).toEqual({
+      type: InteractionResponseType.Modal,
+      data: {
+        custom_id: `invoice create continue:${hexId}`,
+        title: "請求先と支払い方法を入力",
+        components: [
+          {
+            ...userSelectLabel,
+            description: "このスレッドの参加者だけを指定できます",
+          },
+          paymentMethodLabel,
+          groupLabel,
+        ],
+      },
+    });
+  });
+
   it.each([
     { condition: "入力中の請求が無い", invoice: undefined, names: ["現金"] },
     { condition: "自分の支払い方法が0件", invoice: draft, names: [] },
@@ -468,9 +507,71 @@ describe("createSelectionModalHandler", () => {
         ],
       }],
     ]);
+    expect(dependencies.getThreadMemberIds.mock.calls).toEqual([]);
     expect(dependencies.deleteChannelMessage.mock.calls).toEqual([]);
     expect(dependencies.updateOriginalResponse.mock.calls)
       .toEqual([statusCall("請求を作成しました")]);
+  });
+
+  it("[positive] プライベートスレッドで全員が参加者のとき、請求を投稿して有効にする", async () => {
+    const dependencies = createDependencies();
+
+    const response = await submit(
+      dependencies,
+      createPrivateThreadInteraction(),
+    );
+
+    expect(response).toEqual({
+      type: InteractionResponseType.UpdateMessage,
+      data: createStatus("請求を作成しています"),
+    });
+    expect(dependencies.getThreadMemberIds.mock.calls)
+      .toEqual([["bot-token", "300"]]);
+    expect(dependencies.updateOriginalResponse.mock.calls)
+      .toEqual([statusCall("請求を作成しました")]);
+  });
+
+  it("[negative] プライベートスレッドで参加者でない人を選んだとき、請求を投稿せずに本人だけに表示するメッセージを返す", async () => {
+    const dependencies = createDependencies();
+    dependencies.getThreadMemberIds
+      .mockResolvedValue(new Set(["100", "201", "202"]));
+
+    const response = await submit(
+      dependencies,
+      createPrivateThreadInteraction(),
+    );
+
+    expect(response).toEqual(ephemeralResponse);
+    expect(dependencies.createChannelMessage.mock.calls).toEqual([]);
+  });
+
+  it.each([
+    RESTJSONErrorCodes.MissingAccess,
+    RESTJSONErrorCodes.MissingPermissions,
+  ])("[negative] 参加者の取得がエラーコード「%s」で失敗したとき、エラーを記録して請求を投稿せずに本人だけに表示するメッセージを返す", async (code) => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = createDiscordError(code, 403);
+    const dependencies = createDependencies();
+    dependencies.getThreadMemberIds.mockRejectedValue(error);
+
+    const response = await submit(
+      dependencies,
+      createPrivateThreadInteraction(),
+    );
+
+    expect(response).toEqual(ephemeralResponse);
+    expect(dependencies.createChannelMessage.mock.calls).toEqual([]);
+    expect(consoleError.mock.calls).toEqual([[error]]);
+  });
+
+  it("[negative] 参加者の取得がほかのエラーで失敗したとき、同じエラーになる", async () => {
+    const error = createDiscordError(RESTJSONErrorCodes.UnknownChannel, 404);
+    const dependencies = createDependencies();
+    dependencies.getThreadMemberIds.mockRejectedValue(error);
+
+    const response = submit(dependencies, createPrivateThreadInteraction());
+
+    await expect(response).rejects.toBe(error);
   });
 
   it.each([

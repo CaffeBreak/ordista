@@ -15,6 +15,7 @@ import * as guildPaymentMethodStore from "./db/guild-payment-methods.ts";
 import * as invoiceStore from "./db/invoices.ts";
 import * as paymentMethodStore from "./db/payment-methods.ts";
 import * as discordMessages from "./discord/messages.ts";
+import * as discordThreads from "./discord/threads.ts";
 
 const stores = {
   ...guildPaymentMethodStore,
@@ -60,6 +61,7 @@ const app = createApp({
     [continueInvoiceCustomId]: invoiceSelection.createSelectionModalHandler({
       ...stores,
       ...discordMessages,
+      ...discordThreads,
     }),
     [createInvoiceCustomId]: invoice.createDraftModalHandler(stores),
     [registerPaymentMethodCustomId]: invoiceSettingsList

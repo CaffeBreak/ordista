@@ -27,6 +27,18 @@ describe("findSelectionErrors", () => {
         },
       ],
       messageText: "あ".repeat(2000),
+      threadMemberIds: undefined,
+    });
+
+    expect(errors).toEqual([]);
+  });
+
+  it("[positive] 全員がスレッドの参加者のとき、権限の値によらず空の一覧を返す", () => {
+    const errors = findSelectionErrors({
+      creatorId,
+      targets: [target, { ...target, userId: "300", permissions: 0n }],
+      messageText: "あ",
+      threadMemberIds: new Set([creatorId, "200", "300"]),
     });
 
     expect(errors).toEqual([]);
@@ -36,6 +48,7 @@ describe("findSelectionErrors", () => {
     condition: string;
     targets: SelectedTarget[];
     messageLength: number;
+    threadMemberIds?: ReadonlySet<string>;
     errors: SelectionError[];
   }>([
     {
@@ -82,6 +95,20 @@ describe("findSelectionErrors", () => {
       ],
     },
     {
+      condition: "閲覧権限があるスレッドの参加者でない人を選んだ",
+      targets: [target, { ...target, userId: "300" }],
+      messageLength: 1,
+      threadMemberIds: new Set([creatorId, "200"]),
+      errors: [{ kind: "nonThreadMemberTarget" }],
+    },
+    {
+      condition: "スレッドの参加者でないbotを選んだ",
+      targets: [{ ...target, isBot: true }],
+      messageLength: 1,
+      threadMemberIds: new Set([creatorId]),
+      errors: [{ kind: "creatorOrBotTarget" }],
+    },
+    {
       condition: "字数が2001字",
       targets: [target],
       messageLength: 2001,
@@ -96,11 +123,12 @@ describe("findSelectionErrors", () => {
         { kind: "tooLongMessage", excessLength: 1 },
       ],
     },
-  ])("[negative] 「$condition」とき、合わない項目をすべて返す", ({ targets, messageLength, errors }) => {
+  ])("[negative] 「$condition」とき、合わない項目をすべて返す", ({ targets, messageLength, threadMemberIds, errors }) => {
     const result = findSelectionErrors({
       creatorId,
       targets,
       messageText: "あ".repeat(messageLength),
+      threadMemberIds,
     });
 
     expect(result).toEqual(errors);
