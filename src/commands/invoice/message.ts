@@ -13,6 +13,8 @@ export const noPaymentMethodText = "自分の支払い方法が登録されて�
 
 export const draftNotFoundText = "入力した内容が見つかりません。/invoice createを実行して、最初から入力してください";
 
+export const cancelledInvoiceText = "この請求は取り消し済みです";
+
 const amountFormat = new Intl.NumberFormat("ja-JP");
 
 interface InvoiceText {
@@ -30,7 +32,13 @@ interface InvoiceMessageText {
   targetIds: string[];
 }
 
-const toMentions = (userIds: string[]): string => userIds
+export const toAmountText = (amount: number): string => (
+  `金額：${amountFormat.format(amount)}円`
+);
+
+export const toDueDateText = (dueDate: string): string => `期日：${dueDate}`;
+
+export const toMentions = (userIds: string[]): string => userIds
   .map((userId) => `<@${userId}>`)
   .join(" ");
 
@@ -39,8 +47,8 @@ export const createInvoiceText = (
 ): string => [
   title === undefined ? null : `タイトル：${title}`,
   description === null ? null : `説明：${description}`,
-  amount === undefined ? null : `金額：${amountFormat.format(amount)}円`,
-  dueDate === undefined ? null : `期日：${dueDate}`,
+  amount === undefined ? null : toAmountText(amount),
+  dueDate === undefined ? null : toDueDateText(dueDate),
 ].filter((line) => line !== null).join("\n");
 
 export const createDraftText = (content: DraftContent): string => [
@@ -121,7 +129,7 @@ export const createInvoiceTargetStateText = (
     return "この請求は有効ではありません";
   }
   if (state.invoiceStatus === "cancelled") {
-    return "この請求は取り消し済みです";
+    return cancelledInvoiceText;
   }
 
   switch (state.targetState) {
