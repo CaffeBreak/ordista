@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "bun run commands:register",
+    "predev": "bun run application:register",
     "dev": "cf dev",
     "deploy": "cf deploy",
-    "postdeploy": "bun run commands:register",
+    "postdeploy": "bun run application:register",
     "types": "cf workers types",
     "typecheck": "bun run --parallel typecheck:src typecheck:node typecheck:bun",
     "typecheck:src": "bun run types && tsc -p tsconfig.json",
@@ -16,7 +16,7 @@
     "test": "vitest run",
     "db:generate": "bun run --bun drizzle-kit generate",
     "db:migrate": "cf d1 migrations apply f3ac9952-a05a-4572-9b78-fb8fddeade58 --dir drizzle --pattern 'drizzle/*/migration.sql'",
-    "commands:register": "bun run --env-file=.dev.vars scripts/register-commands.ts"
+    "application:register": "bun run --env-file=.dev.vars scripts/register-application.ts"
   },
   "dependencies": {
     "@discordjs/rest": "2.6.3",

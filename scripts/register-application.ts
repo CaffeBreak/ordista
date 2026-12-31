@@ -1,7 +1,15 @@
-import type { RESTPutAPIApplicationCommandsJSONBody } from "discord-api-types/v10";
+import type {
+  RESTPatchCurrentApplicationJSONBody,
+  RESTPutAPIApplicationCommandsJSONBody,
+} from "discord-api-types/v10";
 
 import { REST } from "@discordjs/rest";
-import { Routes } from "discord-api-types/v10";
+import {
+  ApplicationIntegrationType,
+  OAuth2Scopes,
+  PermissionFlagsBits,
+  Routes,
+} from "discord-api-types/v10";
 import { z } from "zod";
 
 import { invoiceSettingsCommand } from "../src/commands/invoice-settings/definition.ts";
@@ -14,6 +22,23 @@ const commands: RESTPutAPIApplicationCommandsJSONBody = [
   paymentMethodCommand,
 ];
 
+const botPermissions = PermissionFlagsBits.ViewChannel
+  | PermissionFlagsBits.SendMessages
+  | PermissionFlagsBits.SendMessagesInThreads
+  | PermissionFlagsBits.ReadMessageHistory
+  | PermissionFlagsBits.ManageThreads;
+
+const applicationSettings: RESTPatchCurrentApplicationJSONBody = {
+  integration_types_config: {
+    [ApplicationIntegrationType.GuildInstall]: {
+      oauth2_install_params: {
+        scopes: [OAuth2Scopes.ApplicationsCommands, OAuth2Scopes.Bot],
+        permissions: botPermissions.toString(),
+      },
+    },
+  },
+};
+
 const environmentSchema = z.object({
   DISCORD_TOKEN: z.string().min(1),
 });
@@ -24,7 +49,7 @@ const environment = environmentSchema.parse(process.env);
 const rest = new REST().setToken(environment.DISCORD_TOKEN);
 
 const application = applicationSchema.parse(
-  await rest.get(Routes.currentApplication()),
+  await rest.patch(Routes.currentApplication(), { body: applicationSettings }),
 );
 
 await rest.put(Routes.applicationCommands(application.id), { body: commands });
