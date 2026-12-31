@@ -12,3 +12,8 @@ includes = ["*.md"]
 command = "bun"
 options = ["run", "--bun", "eslint", "--fix"]
 includes = ["*.ts"]
+
+[formatter.terraform]
+command = "terraform"
+options = ["fmt"]
+includes = ["*.tf"]

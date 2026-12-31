@@ -1,0 +1,9 @@
+stores:
+  yaml:
+    indent: 2
+creation_rules:
+  - path_regex: ^terraform/secrets/.*\.yaml$
+    age:
+      - age1yubikey1qd8xhgwq7wjnzw5ykpprydcnkqkdjzw8t6y9ynvpseltf2rl3gx9y9h2yh9
+      - age1se1qwe384k3k976vrz38gucxv0uvfp32vp5506fnmz9mpte9r0r778uz2emwwf
+      - age130kf9p20d02jpwmmme9vshpwwuj4gjhuh90wp986qew6f7ufxvesp2rjkv
