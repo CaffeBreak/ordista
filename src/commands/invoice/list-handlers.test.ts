@@ -437,6 +437,13 @@ describe("createListHandler", () => {
 });
 
 describe("createViewSelectHandler", () => {
+  const cancelButton = {
+    type: ComponentType.Button,
+    style: ButtonStyle.Danger,
+    label: "請求を取り消す",
+    custom_id: `invoice cancel:${createHexId(1)}`,
+  };
+
   const select = async (
     invoice: ViewerInvoice | undefined,
     values: string[] = [createHexId(1)],
@@ -455,7 +462,7 @@ describe("createViewSelectHandler", () => {
     return { response, calls: selectViewerInvoice.mock.calls };
   };
 
-  it("[positive] 自分が作った請求に支払い済みの人がいるとき、全員の支払い状況と「確認済みにする」「差し戻す」ボタンを表示する", async () => {
+  it("[positive] 自分が作った請求に支払い済みの人がいるとき、全員の支払い状況と「確認済みにする」「差し戻す」「請求を取り消す」ボタンを表示する", async () => {
     const { response, calls } = await select(createdInvoice);
 
     expect(response).toEqual(createResponse([
@@ -490,6 +497,7 @@ describe("createViewSelectHandler", () => {
             label: "差し戻す",
             custom_id: `invoice reject:${createHexId(1)}`,
           },
+          cancelButton,
         ],
       },
     ]));
@@ -498,7 +506,7 @@ describe("createViewSelectHandler", () => {
     ]);
   });
 
-  it("[positive] 自分が作った請求に支払い済みの人がいないとき、ボタンを付けずに表示する", async () => {
+  it("[positive] 自分が作った請求に支払い済みの人がいないとき、「請求を取り消す」ボタンだけを表示する", async () => {
     const { response } = await select(createInvoice(1, {
       targets: [
         createTarget("201", "unpaid"),
@@ -519,6 +527,7 @@ describe("createViewSelectHandler", () => {
           "確認済み（現金）：<@202>",
         ].join("\n"),
       },
+      { type: ComponentType.ActionRow, components: [cancelButton] },
     ]));
   });
 

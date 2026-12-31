@@ -18,6 +18,12 @@ export const confirmPaymentCustomId = "invoice confirm";
 
 export const rejectPaymentCustomId = "invoice reject";
 
+export const cancelInvoiceCustomId = "invoice cancel";
+
+export const confirmCancellationCustomId = "invoice cancel confirm";
+
+export const dismissCancellationCustomId = "invoice cancel dismiss";
+
 export const titleCustomId = "title";
 
 export const descriptionCustomId = "description";

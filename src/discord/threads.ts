@@ -1,3 +1,5 @@
+import type { RESTPatchAPIChannelJSONBody } from "discord-api-types/v10";
+
 import { Routes } from "discord-api-types/v10";
 import { z } from "zod";
 
@@ -16,4 +18,15 @@ export const getThreadMemberIds = async (
   return new Set(
     threadMembersSchema.parse(members).map(({ user_id: userId }) => userId),
   );
+};
+
+export const unarchiveThread = async (
+  botToken: string,
+  threadId: string,
+): Promise<void> => {
+  const body: RESTPatchAPIChannelJSONBody = { archived: false };
+
+  await createRestClient()
+    .setToken(botToken)
+    .patch(Routes.channel(threadId), { body });
 };

@@ -205,6 +205,18 @@ const reviewedInvoiceText = createText(createInvoiceText([
   "確認済み（PayPay）：<@202>",
 ]));
 
+const cancelButton = {
+  type: ComponentType.Button,
+  style: ButtonStyle.Danger,
+  label: "請求を取り消す",
+  custom_id: `invoice cancel:${hexId}`,
+};
+
+const reviewedInvoiceComponents = [
+  reviewedInvoiceText,
+  { type: ComponentType.ActionRow, components: [cancelButton] },
+];
+
 describe("createReviewButtonHandler", () => {
   it.each([
     {
@@ -259,7 +271,7 @@ describe("createReviewButtonHandler", () => {
     {
       condition: "支払い済みの人がいない",
       result: reviewedInvoice,
-      components: [reviewedInvoiceText],
+      components: reviewedInvoiceComponents,
     },
     {
       condition: "請求が見つからない",
@@ -308,7 +320,7 @@ describe("createReviewModalHandler", () => {
     const response = await submit(store, action, ["202", "204"]);
 
     expect(response).toEqual(
-      createUpdate([createText(text), reviewedInvoiceText]),
+      createUpdate([createText(text), ...reviewedInvoiceComponents]),
     );
     expect(store.updatePaidTargets.mock.calls).toEqual([
       [env.DB, { invoiceId: id, creatorId, userIds: ["202", "204"], state }],
@@ -343,6 +355,7 @@ describe("createReviewModalHandler", () => {
             label: "差し戻す",
             custom_id: `invoice reject:${hexId}`,
           },
+          cancelButton,
         ],
       },
     ]));
@@ -365,7 +378,7 @@ describe("createReviewModalHandler", () => {
     const response = await submit(store, "confirm", ["202", "203", "204"]);
 
     expect(response).toEqual(
-      createUpdate([createText(text), reviewedInvoiceText]),
+      createUpdate([createText(text), ...reviewedInvoiceComponents]),
     );
   });
 

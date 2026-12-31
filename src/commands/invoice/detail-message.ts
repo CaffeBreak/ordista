@@ -1,6 +1,7 @@
 import type {
   APIButtonComponentWithCustomId,
   APIMessageTopLevelComponent,
+  APITextDisplayComponent,
 } from "discord-api-types/v10";
 
 import { ButtonStyle, ComponentType } from "discord-api-types/v10";
@@ -8,6 +9,7 @@ import { ButtonStyle, ComponentType } from "discord-api-types/v10";
 import type { ViewerInvoice } from "../../db/viewer-invoices.ts";
 
 import {
+  cancelInvoiceCustomId,
   confirmPaymentCustomId,
   rejectPaymentCustomId,
   reportInvoiceCustomId,
@@ -22,22 +24,30 @@ const createButtons = (
   if (creatorId === viewerId) {
     const hasPaidTarget = targets.some(({ state }) => state === "paid");
 
-    return hasPaidTarget
-      ? [
-        {
-          type: ComponentType.Button,
-          style: ButtonStyle.Primary,
-          label: "確認済みにする",
-          custom_id: `${confirmPaymentCustomId}:${id.toHex()}`,
-        },
-        {
-          type: ComponentType.Button,
-          style: ButtonStyle.Secondary,
-          label: "差し戻す",
-          custom_id: `${rejectPaymentCustomId}:${id.toHex()}`,
-        },
-      ]
-      : [];
+    const reviewButtons: APIButtonComponentWithCustomId[] = [
+      {
+        type: ComponentType.Button,
+        style: ButtonStyle.Primary,
+        label: "確認済みにする",
+        custom_id: `${confirmPaymentCustomId}:${id.toHex()}`,
+      },
+      {
+        type: ComponentType.Button,
+        style: ButtonStyle.Secondary,
+        label: "差し戻す",
+        custom_id: `${rejectPaymentCustomId}:${id.toHex()}`,
+      },
+    ];
+
+    return [
+      ...(hasPaidTarget ? reviewButtons : []),
+      {
+        type: ComponentType.Button,
+        style: ButtonStyle.Danger,
+        label: "請求を取り消す",
+        custom_id: `${cancelInvoiceCustomId}:${id.toHex()}`,
+      },
+    ];
   }
 
   const isReportable = targets.some(
@@ -56,10 +66,10 @@ const createButtons = (
     : [];
 };
 
-export const createInvoiceComponents = (
+export const createInvoiceTextDisplay = (
   invoice: ViewerInvoice,
   viewerId: string,
-): APIMessageTopLevelComponent[] => {
+): APITextDisplayComponent => {
   const { creatorId, groupName, targets } = invoice;
   const stateLines = creatorId === viewerId
     ? [
@@ -68,7 +78,8 @@ export const createInvoiceComponents = (
       ...createTargetLines(targets, "confirmed"),
     ]
     : createViewerLines(invoice, viewerId);
-  const text: APIMessageTopLevelComponent = {
+
+  return {
     type: ComponentType.TextDisplay,
     content: [
       createInvoiceText(invoice),
@@ -77,6 +88,13 @@ export const createInvoiceComponents = (
       ...stateLines,
     ].join("\n"),
   };
+};
+
+export const createInvoiceComponents = (
+  invoice: ViewerInvoice,
+  viewerId: string,
+): APIMessageTopLevelComponent[] => {
+  const text = createInvoiceTextDisplay(invoice, viewerId);
   const buttons = createButtons(invoice, viewerId);
 
   return buttons.length === 0
