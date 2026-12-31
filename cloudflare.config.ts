@@ -12,8 +12,10 @@ export default defineConfig({
         id: "f3ac9952-a05a-4572-9b78-fb8fddeade58",
         name: "ordista-db",
       }),
-      DISCORD_APPLICATION_ID: bindings.secret(),
-      DISCORD_PUBLIC_KEY: bindings.secret(),
+      DISCORD_APPLICATION_ID: bindings.text<string>("1176714953848262747"),
+      DISCORD_PUBLIC_KEY: bindings.text<string>(
+        "496803a85e2e794b87734f16e4b5fdbe44143d854eb53899eb4302ee3411aa50",
+      ),
       DISCORD_TOKEN: bindings.secret(),
     },
     triggers: [
