@@ -29,6 +29,7 @@ import * as paymentMethodStore from "./db/payment-methods.ts";
 import * as viewerInvoiceStore from "./db/viewer-invoices.ts";
 import * as discordMessages from "./discord/messages.ts";
 import * as discordThreads from "./discord/threads.ts";
+import { createScheduledHandler } from "./scheduled.ts";
 
 const stores = {
   ...guildPaymentMethodStore,
@@ -115,5 +116,5 @@ const app = createApp({
 
 export default {
   fetch: app.fetch,
-  scheduled(): void {},
+  scheduled: createScheduledHandler(stores),
 } satisfies ExportedHandler<Env>;

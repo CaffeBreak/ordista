@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNotNull, max, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lt, max, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { v7 } from "uuid";
 
@@ -65,6 +65,16 @@ export const selectDraftInvoice = async (
     gte(invoices.id, toMinInvoiceId(Date.now() - draftLifetimeMs)),
   ))
   .get();
+
+export const deleteExpiredDraftInvoices = async (
+  d1: Env["DB"],
+  nowMs: number,
+): Promise<void> => {
+  await drizzle(d1).delete(invoices).where(and(
+    eq(invoices.status, "draft"),
+    lt(invoices.id, toMinInvoiceId(nowMs - draftLifetimeMs)),
+  ));
+};
 
 export const selectInvoiceStatus = async (
   d1: Env["DB"],

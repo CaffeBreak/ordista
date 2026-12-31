@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   activateInvoice,
   cancelInvoice,
+  deleteExpiredDraftInvoices,
   insertDraftInvoice,
   selectDraftInvoice,
   selectGroupNames,
@@ -131,6 +132,28 @@ describe("selectDraftInvoice", () => {
     const result = await selectDraftInvoice(env.DB, missingId);
 
     expect(result).toBeUndefined();
+  });
+});
+
+describe("deleteExpiredDraftInvoices", () => {
+  it("[positive] 作成から5分を過ぎた請求と過ぎていない請求があるとき、5分を過ぎた「draft」だけを削除する", async () => {
+    const expiredMs = now.getTime() - fiveMinutesMs - 1;
+    const expiredDrafts = [
+      createInvoice({ id: createId(expiredMs) }),
+      createInvoice({ id: createId(expiredMs - fiveMinutesMs) }),
+    ];
+    const remainingInvoices = [
+      createInvoice({ id: createId(expiredMs - 2), status: "active" }),
+      createInvoice({ id: createId(expiredMs - 1), status: "cancelled" }),
+      createInvoice({ id: createId(now.getTime() - fiveMinutesMs) }),
+      createInvoice(),
+    ];
+    await db.insert(invoices).values([...expiredDrafts, ...remainingInvoices]);
+
+    await deleteExpiredDraftInvoices(env.DB, now.getTime());
+
+    expect(await db.select().from(invoices).orderBy(asc(invoices.id)))
+      .toEqual(remainingInvoices);
   });
 });
 
