@@ -15,17 +15,19 @@ const commands: RESTPutAPIApplicationCommandsJSONBody = [
 ];
 
 const environmentSchema = z.object({
-  DISCORD_APPLICATION_ID: z.string().min(1),
   DISCORD_TOKEN: z.string().min(1),
 });
 
-const environment = environmentSchema.parse(process.env);
+const applicationSchema = z.object({ id: z.string() });
 
-await new REST()
-  .setToken(environment.DISCORD_TOKEN)
-  .put(Routes.applicationCommands(environment.DISCORD_APPLICATION_ID), {
-    body: commands,
-  });
+const environment = environmentSchema.parse(process.env);
+const rest = new REST().setToken(environment.DISCORD_TOKEN);
+
+const application = applicationSchema.parse(
+  await rest.get(Routes.currentApplication()),
+);
+
+await rest.put(Routes.applicationCommands(application.id), { body: commands });
 
 const commandNames = commands.map(({ name }) => name).join(", ");
 console.log(`Registered global commands: ${commandNames}`);
