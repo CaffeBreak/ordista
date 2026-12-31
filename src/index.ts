@@ -22,6 +22,7 @@ import * as invoiceReport from "./commands/invoice/report-handlers.ts";
 import * as invoiceReview from "./commands/invoice/review-handlers.ts";
 import * as invoiceSelection from "./commands/invoice/selection-handlers.ts";
 import * as paymentMethod from "./commands/payment-method/handlers.ts";
+import * as dueInvoiceStore from "./db/due-invoices.ts";
 import * as guildPaymentMethodStore from "./db/guild-payment-methods.ts";
 import * as invoiceTargetStore from "./db/invoice-targets.ts";
 import * as invoiceStore from "./db/invoices.ts";
@@ -116,5 +117,9 @@ const app = createApp({
 
 export default {
   fetch: app.fetch,
-  scheduled: createScheduledHandler(stores),
+  scheduled: createScheduledHandler({
+    ...stores,
+    ...dueInvoiceStore,
+    ...discordMessages,
+  }),
 } satisfies ExportedHandler<Env>;
