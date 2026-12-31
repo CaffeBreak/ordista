@@ -16,7 +16,10 @@ export default defineConfig({
       DISCORD_PUBLIC_KEY: bindings.secret(),
       DISCORD_TOKEN: bindings.secret(),
     },
-    // NOTE: Cron TriggerはUTCで評価されるため日本時間12:00の実行時刻をUTC 03:00で指定
-    triggers: [triggers.scheduled({ schedule: "0 3 * * *" })],
+    triggers: [
+      triggers.scheduled({ schedule: "*/5 * * * *" }),
+      // NOTE: Cron TriggerはUTCで評価されるため日本時間12:00の実行時刻をUTC 03:00で指定
+      triggers.scheduled({ schedule: "0 3 * * *" }),
+    ],
   },
 });
