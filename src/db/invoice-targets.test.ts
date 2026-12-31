@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   selectInvoicePaymentMethodNames,
   selectInvoiceTargetState,
+  updatePaidTargets,
   updateUnpaidTargetToPaid,
 } from "./invoice-targets.ts";
 import { invoicePaymentMethods, invoices, invoiceTargets } from "./schema.ts";
@@ -163,5 +164,71 @@ describe("updateUnpaidTargetToPaid", () => {
 
     expect(isUpdated).toBe(false);
     expect(await selectTargets()).toEqual([...targets, ...otherTargets]);
+  });
+});
+
+describe("updatePaidTargets", () => {
+  const paidTarget = createTarget({ state: "paid", paidMethodName: "現金" });
+  const otherTargets = [
+    createTarget({ userId: "203", state: "paid", paidMethodName: "現金" }),
+    createTarget({
+      invoiceId: otherInvoiceId,
+      state: "paid",
+      paidMethodName: "PayPay",
+    }),
+  ];
+
+  it.each([
+    { state: "confirmed", paidMethodName: "現金" },
+    { state: "unpaid", paidMethodName: null },
+  ] as const)("[positive] 「$state」にする請求先に「paid」と「paid」以外の人を指定したとき、「paid」の人だけを変えて人数を返す", async ({ state, paidMethodName }) => {
+    const confirmedTarget = createTarget({
+      userId: otherUserId,
+      state: "confirmed",
+      paidMethodName: "銀行振込",
+    });
+    await insertInvoices("active");
+    await db.insert(invoiceTargets)
+      .values([paidTarget, confirmedTarget, ...otherTargets]);
+
+    const updatedCount = await updatePaidTargets(env.DB, {
+      invoiceId,
+      creatorId: "100",
+      userIds: [userId, otherUserId],
+      state,
+    });
+
+    expect(updatedCount).toBe(1);
+    expect(await selectTargets()).toEqual([
+      createTarget({ state, paidMethodName }),
+      confirmedTarget,
+      ...otherTargets,
+    ]);
+  });
+
+  it.each<{ condition: string; status: Invoice["status"]; creatorId: string; }>([
+    {
+      condition: "請求者でない人が指定した",
+      status: "active",
+      creatorId: "101",
+    },
+    {
+      condition: "請求が「cancelled」",
+      status: "cancelled",
+      creatorId: "100",
+    },
+  ])("[negative] 「$condition」とき、何も変えずに0を返す", async ({ status, creatorId }) => {
+    await insertInvoices(status);
+    await db.insert(invoiceTargets).values([paidTarget, ...otherTargets]);
+
+    const updatedCount = await updatePaidTargets(env.DB, {
+      invoiceId,
+      creatorId,
+      userIds: [userId],
+      state: "confirmed",
+    });
+
+    expect(updatedCount).toBe(0);
+    expect(await selectTargets()).toEqual([paidTarget, ...otherTargets]);
   });
 });

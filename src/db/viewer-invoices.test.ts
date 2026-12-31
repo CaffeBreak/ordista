@@ -21,6 +21,17 @@ const createId = (order: number): Uint8Array => Uint8Array.fromHex(
   `0199000a0b0c700d800e0f10${order.toString(16).padStart(8, "0")}`,
 );
 
+const createTargets = (
+  states: Record<string, TargetState>,
+): ViewerInvoice["targets"] => Object.entries(states).map(
+  ([userId, state]) => ({
+    userId,
+    displayName: `名前${userId}`,
+    state,
+    paidMethodName: state === "unpaid" ? null : "現金",
+  }),
+);
+
 const createInvoice = (
   order: number,
   { status = "active", ...override }: Partial<ViewerInvoice> = {},
@@ -36,19 +47,9 @@ const createInvoice = (
   amount: 5000,
   dueDate: "2027-01-15",
   groupName: "忘年会",
-  targets: [{ userId: "201", state: "unpaid", paidMethodName: null }],
+  targets: createTargets({ 201: "unpaid" }),
   ...override,
 });
-
-const createTargets = (
-  states: Record<string, TargetState>,
-): ViewerInvoice["targets"] => Object.entries(states).map(
-  ([userId, state]) => ({
-    userId,
-    state,
-    paidMethodName: state === "unpaid" ? null : "現金",
-  }),
-);
 
 const insertInvoices = async (rows: ViewerInvoice[]): Promise<void> => {
   for (const { targets, ...invoice } of rows) {
@@ -58,7 +59,6 @@ const insertInvoices = async (rows: ViewerInvoice[]): Promise<void> => {
     await db.insert(invoiceTargets).values(targets.map((target) => ({
       ...target,
       invoiceId: invoice.id,
-      displayName: "名前",
     })));
   }
 };
@@ -83,10 +83,7 @@ describe("selectViewerInvoices", () => {
   it("[positive] 自分が作った請求と自分宛ての請求があるとき、新しい順に請求先を付けて返す", async () => {
     const created = createInvoice(1, {
       description: "説明",
-      targets: [
-        { userId: "201", state: "unpaid", paidMethodName: null },
-        { userId: "202", state: "paid", paidMethodName: "現金" },
-      ],
+      targets: createTargets({ 201: "unpaid", 202: "paid" }),
     });
     const targeted = createInvoice(2, {
       creatorId: otherId,

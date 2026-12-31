@@ -14,6 +14,10 @@ export const reportInvoiceCustomId = "invoice report";
 
 export const viewInvoiceCustomId = "invoice view";
 
+export const confirmPaymentCustomId = "invoice confirm";
+
+export const rejectPaymentCustomId = "invoice reject";
+
 export const titleCustomId = "title";
 
 export const descriptionCustomId = "description";

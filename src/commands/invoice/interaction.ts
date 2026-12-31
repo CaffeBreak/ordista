@@ -148,3 +148,16 @@ export const reportModalDataSchema = z.object({
     }),
   ]),
 }).transform(({ components: [label] }) => label.component.values[0]);
+
+export const reviewModalDataSchema = z.object({
+  components: z.tuple([
+    z.object({
+      type: z.literal(ComponentType.Label),
+      component: z.object({
+        type: z.literal(ComponentType.StringSelect),
+        custom_id: z.literal(targetsCustomId),
+        values: z.array(z.string()).min(1),
+      }),
+    }),
+  ]),
+}).transform(({ components: [label] }) => label.component.values);
