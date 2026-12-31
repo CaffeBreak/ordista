@@ -5,6 +5,8 @@ import { ComponentType, MessageFlags } from "discord-api-types/v10";
 import type { DraftContent, DraftInputError } from "./input.ts";
 import type { SelectionError } from "./selection.ts";
 
+export const missingPermissionText = "請求を作成できませんでした。botにこの場所を閲覧してメッセージを送信する権限がありません";
+
 export const noPaymentMethodText = "自分の支払い方法が登録されていません。/payment-method addで登録してください";
 
 export const draftNotFoundText = "入力した内容が見つかりません。/invoice createを実行して、最初から入力してください";
@@ -98,6 +100,8 @@ const toSelectionErrorText = (error: SelectionError): string => {
       return "- 請求先が不正です。請求先に請求者とbotを指定することはできません";
     case "nonViewerTarget":
       return "- 請求先が不正です。請求先にこの場所を閲覧できない人を指定することはできません";
+    case "nonThreadMemberTarget":
+      return "- 請求先が不正です。請求先にこのスレッドの参加者でない人を指定することはできません";
     case "tooLongMessage":
       return `${createErrorText("請求メッセージ", "2000字以下")}（${error.excessLength}字超過）`;
   }

@@ -2,7 +2,6 @@ import type { APIModalInteractionResponse } from "discord-api-types/v10";
 
 import {
   ButtonStyle,
-  ChannelType,
   ComponentType,
   InteractionResponseType,
   TextInputStyle,
@@ -110,11 +109,6 @@ export const createShowModalHandler = (
   { selectPaymentMethodNames }: Pick<PaymentMethodStore, "selectPaymentMethodNames">,
 ): CommandHandler => async ({ interaction, env }) => {
   const { guildId, creatorId } = memberInteractionSchema.parse(interaction);
-  if (interaction.channel.type === ChannelType.PrivateThread) {
-    return createEphemeralMessage({
-      content: "プライベートスレッドでは請求を作成できません",
-    });
-  }
 
   const names = await selectPaymentMethodNames(env.DB, {
     guildId,

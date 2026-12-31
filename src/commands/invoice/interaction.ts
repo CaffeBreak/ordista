@@ -1,4 +1,4 @@
-import { ComponentType } from "discord-api-types/v10";
+import { ChannelType, ComponentType } from "discord-api-types/v10";
 import { z } from "zod";
 
 import {
@@ -64,7 +64,7 @@ const groupLabelSchema = z.object({
 });
 
 export const selectionInteractionSchema = z.object({
-  channel: z.object({ id: z.string(), name: z.string() }),
+  channel: z.object({ id: z.string(), name: z.string(), type: z.number() }),
   data: z.object({
     components: z.tuple([
       z.object({
@@ -95,6 +95,7 @@ export const selectionInteractionSchema = z.object({
 
   return {
     channelId: channel.id,
+    isPrivateThread: channel.type === ChannelType.PrivateThread,
     groupName: group?.component.values[0] ?? channel.name,
     paymentMethodNames: paymentMethods.component.values,
     targets: targets.component.values.map((userId) => ({
@@ -106,6 +107,7 @@ export const selectionInteractionSchema = z.object({
   };
 }).pipe(z.object({
   channelId: z.string(),
+  isPrivateThread: z.boolean(),
   groupName: z.string(),
   paymentMethodNames: z.tuple([z.string()], z.string()),
   targets: z.array(targetSchema),

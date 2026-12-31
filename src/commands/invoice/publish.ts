@@ -1,30 +1,20 @@
 import type { RESTPostAPIChannelMessageJSONBody } from "discord-api-types/v10";
 
-import { DiscordAPIError } from "@discordjs/rest";
-import {
-  ButtonStyle,
-  ComponentType,
-  RESTJSONErrorCodes,
-} from "discord-api-types/v10";
+import { ButtonStyle, ComponentType } from "discord-api-types/v10";
 
 import type * as invoiceStore from "../../db/invoices.ts";
 import type * as discordMessages from "../../discord/messages.ts";
 
+import { isMissingPermissionError } from "../../discord/rest.ts";
+
 import { reportInvoiceCustomId } from "./definition.ts";
-import { createStatusMessage } from "./message.ts";
+import { createStatusMessage, missingPermissionText } from "./message.ts";
 
 const createdText = "請求を作成しました";
 
 const unknownResultText = "請求を作成できたかを確認できませんでした";
 
 const retryText = "請求を作成できませんでした。/invoice createを実行して、最初から入力してください";
-
-const missingPermissionText = "請求を作成できませんでした。botにこの場所を閲覧してメッセージを送信する権限がありません";
-
-const missingPermissionCodes: ReadonlySet<number | string> = new Set([
-  RESTJSONErrorCodes.MissingAccess,
-  RESTJSONErrorCodes.MissingPermissions,
-]);
 
 type InvoiceStore = typeof invoiceStore;
 
@@ -124,9 +114,7 @@ export const publishInvoice = async (
       message: createInvoiceMessage(invoice),
     }));
   } catch (error) {
-    const isMissingPermission = error instanceof DiscordAPIError
-      && missingPermissionCodes.has(error.code);
-    if (isMissingPermission) {
+    if (isMissingPermissionError(error)) {
       return updateStatus(missingPermissionText);
     }
 

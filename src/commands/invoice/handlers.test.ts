@@ -209,28 +209,14 @@ describe("createShowModalHandler", () => {
     ]);
   });
 
-  it.each<{
-    condition: string;
-    interaction: APIChatInputApplicationCommandInteraction;
-    names: string[];
-  }>([
-    {
-      condition: "実行した場所がプライベートスレッド",
-      interaction: {
-        ...commandInteraction,
-        channel: { id: "300", type: ChannelType.PrivateThread },
-      },
-      names: ["現金"],
-    },
-    {
-      condition: "自分の支払い方法が0件",
-      interaction: commandInteraction,
-      names: [],
-    },
-  ])("[negative] 「$condition」とき、モーダルを開かずに本人だけに表示するメッセージを返す", async ({ interaction, names }) => {
-    const handler = createShowModalHandler(createPaymentMethodStore(names));
+  it("[negative] 自分の支払い方法が0件のとき、モーダルを開かずに本人だけに表示するメッセージを返す", async () => {
+    const handler = createShowModalHandler(createPaymentMethodStore([]));
 
-    const response = await handler({ interaction, env, executionCtx });
+    const response = await handler({
+      interaction: commandInteraction,
+      env,
+      executionCtx,
+    });
 
     expect(response).toEqual({
       type: InteractionResponseType.ChannelMessageWithSource,

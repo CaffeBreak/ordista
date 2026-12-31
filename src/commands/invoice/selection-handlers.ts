@@ -1,9 +1,14 @@
 import type { APIModalInteractionResponse } from "discord-api-types/v10";
 
-import { ComponentType, InteractionResponseType } from "discord-api-types/v10";
+import {
+  ChannelType,
+  ComponentType,
+  InteractionResponseType,
+} from "discord-api-types/v10";
 
 import type * as invoiceStore from "../../db/invoices.ts";
 import type * as paymentMethodStore from "../../db/payment-methods.ts";
+import type * as discordThreads from "../../discord/threads.ts";
 import type {
   ComponentHandler,
   ModalHandler,
@@ -11,6 +16,7 @@ import type {
 
 import type { PublishDependencies } from "./publish.ts";
 
+import { isMissingPermissionError } from "../../discord/rest.ts";
 import { createEphemeralMessage } from "../../interactions/ephemeral-message.ts";
 
 import {
@@ -29,6 +35,7 @@ import {
   createSelectionErrorText,
   createStatusMessage,
   draftNotFoundText,
+  missingPermissionText,
   noPaymentMethodText,
 } from "./message.ts";
 import { publishInvoice } from "./publish.ts";
@@ -45,6 +52,7 @@ type ContinueStore = & Pick<InvoiceStore, "selectDraftInvoice" | "selectGroupNam
   & Pick<PaymentMethodStore, "selectPaymentMethodNames">;
 
 type SelectionDependencies = & Pick<InvoiceStore, "selectDraftInvoice">
+  & Pick<typeof discordThreads, "getThreadMemberIds">
   & PublishDependencies;
 
 const toOptions = (names: string[]) => names.map(
@@ -52,8 +60,9 @@ const toOptions = (names: string[]) => names.map(
 );
 
 const createSelectionModal = (
-  { customId, paymentMethodNames, groupNames }: {
+  { customId, isPrivateThread, paymentMethodNames, groupNames }: {
     customId: string;
+    isPrivateThread: boolean;
     paymentMethodNames: string[];
     groupNames: string[];
   },
@@ -81,7 +90,9 @@ const createSelectionModal = (
         {
           type: ComponentType.Label,
           label: "請求先",
-          description: "この場所を閲覧できる人だけを指定できます",
+          description: isPrivateThread
+            ? "このスレッドの参加者だけを指定できます"
+            : "この場所を閲覧できる人だけを指定できます",
           component: {
             type: ComponentType.UserSelect,
             custom_id: targetsCustomId,
@@ -132,6 +143,7 @@ export const createContinueButtonHandler = (
 
   return createSelectionModal({
     customId: `${continueInvoiceCustomId}:${id.toHex()}`,
+    isPrivateThread: interaction.channel.type === ChannelType.PrivateThread,
     paymentMethodNames,
     groupNames,
   });
@@ -143,11 +155,33 @@ export const createSelectionModalHandler = (
   const id = invoiceIdSchema.parse(argument);
   const { creatorId } = memberInteractionSchema.parse(interaction);
   const selection = selectionInteractionSchema.parse(interaction);
-  const { channelId, groupName, paymentMethodNames, targets } = selection;
+  const {
+    channelId,
+    isPrivateThread,
+    groupName,
+    paymentMethodNames,
+    targets,
+  } = selection;
 
   const draft = await dependencies.selectDraftInvoice(env.DB, id);
   if (draft === undefined) {
     return createEphemeralMessage({ content: draftNotFoundText });
+  }
+
+  let threadMemberIds: ReadonlySet<string> | undefined;
+  if (isPrivateThread) {
+    try {
+      threadMemberIds = await dependencies
+        .getThreadMemberIds(env.DISCORD_TOKEN, channelId);
+    } catch (error) {
+      if (!isMissingPermissionError(error)) {
+        throw error;
+      }
+
+      console.error(error);
+
+      return createEphemeralMessage({ content: missingPermissionText });
+    }
   }
 
   const messageText = createInvoiceMessageText({
@@ -157,7 +191,12 @@ export const createSelectionModalHandler = (
     paymentMethodNames,
     targetIds: targets.map(({ userId }) => userId),
   });
-  const errors = findSelectionErrors({ creatorId, targets, messageText });
+  const errors = findSelectionErrors({
+    creatorId,
+    targets,
+    messageText,
+    threadMemberIds,
+  });
   if (errors.length > 0) {
     return createEphemeralMessage({
       content: createSelectionErrorText(errors),
